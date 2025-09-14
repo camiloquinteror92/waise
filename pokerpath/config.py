@@ -7,8 +7,16 @@ basedir = os.path.abspath(os.path.dirname(__file__))
 class Config:
     """Clase de configuración base."""
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'poker-path-secret-key-super-secure-2024'
-    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL') or \
+
+    # Configuración de base de datos con compatibilidad para PostgreSQL de Heroku
+    database_url = os.environ.get('DATABASE_URL') or \
         'sqlite:///' + os.path.join(basedir, '..', 'poker_path.db')
+
+    # Heroku usa 'postgres://' pero SQLAlchemy necesita 'postgresql://'
+    if database_url and database_url.startswith('postgres://'):
+        database_url = database_url.replace('postgres://', 'postgresql://', 1)
+
+    SQLALCHEMY_DATABASE_URI = database_url
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     # Configuración de sesiones
