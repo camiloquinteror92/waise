@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Torneo de Póker - Lógica de Apuestas Corregida</title>
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0d3824;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        .main-layout {
+            display: flex;
+            width: 100%;
+            max-width: 1600px; /* Aumentado para dar espacio al log */
+            height: 100vh;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .action-log-panel {
+            width: 300px;
+            height: 80vh;
+            background: linear-gradient(135deg,
+                rgba(255, 255, 255, 0.1),
+                rgba(255, 255, 255, 0.05)
+            );
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            box-shadow:
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                0 0 0 1px rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-log-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg,
+                rgba(255, 255, 255, 0.05) 0%,
+                rgba(255, 255, 255, 0.02) 50%,
+                rgba(255, 255, 255, 0.05) 100%
+            );
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .action-log-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: rgba(255, 193, 7, 0.9);
+            margin-bottom: 15px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+            padding-bottom: 10px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(135deg,
+                rgba(255, 255, 255, 0.1),
+                rgba(255, 255, 255, 0.05)
+            );
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .action-log-content {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+        .action-log-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        .action-log-content::-webkit-scrollbar-track {
+            background: linear-gradient(135deg,
+                rgba(255, 255, 255, 0.1),
+                rgba(255, 255, 255, 0.05)
+            );
+            border-radius: 4px;
+            margin: 2px;
+        }
+        .action-log-content::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg,
+                rgba(255, 193, 7, 0.8),
+                rgba(255, 193, 7, 0.6)
+            );
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+        .action-log-content::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg,
+                rgba(255, 193, 7, 0.9),
+                rgba(255, 193, 7, 0.7)
+            );
+        }
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 10px 12px;
+            background: linear-gradient(135deg,
+                rgba(255, 255, 255, 0.08),
+                rgba(255, 255, 255, 0.03)
+            );
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 10px;
+            font-size: 0.9em;
+            border-left: 3px solid rgba(255, 193, 7, 0.8);
+            box-shadow:
+                0 2px 8px rgba(0, 0, 0, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .log-entry::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg,
+                rgba(255, 255, 255, 0.05) 0%,
+                transparent 50%,
+                rgba(255, 255, 255, 0.02) 100%
+            );
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .log-entry:hover {
+            transform: translateY(-1px);
+            box-shadow:
+                0 4px 16px rgba(0, 0, 0, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        .log-entry.player-action {
+            border-left-color: rgba(33, 150, 243, 0.8);
+            background: linear-gradient(135deg,
+                rgba(33, 150, 243, 0.1),
+                rgba(33, 150, 243, 0.05)
+            );
+        }
+
+        .log-entry.ai-action {
+            border-left-color: rgba(255, 152, 0, 0.8);
+            background: linear-gradient(135deg,
+                rgba(255, 152, 0, 0.1),
+                rgba(255, 152, 0, 0.05)
+            );
+        }
+
+        .log-entry.round-change {
+            border-left-color: rgba(76, 175, 80, 0.8);
+            font-weight: bold;
+            background: linear-gradient(135deg,
+                rgba(76, 175, 80, 0.15),
+                rgba(76, 175, 80, 0.08)
+            );
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .log-entry.hand-result {
+            border-left-color: rgba(233, 30, 99, 0.8);
+            background: linear-gradient(135deg,
+                rgba(233, 30, 99, 0.15),
+                rgba(233, 30, 99, 0.08)
+            );
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .game-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .game-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        /* --- MESA Y CARTAS --- */
+        .game-container {
+            position: relative;
+            width: 100%;
+            max-width: 1100px;
+            height: 600px;
+            background-color: #1a5e3a;
+            border-radius: 250px;
+            border: 12px solid #5d4037;
+            padding: 40px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.7), inset 0 0 30px #0a3d24;
+            margin-bottom: 160px;
+        }
+        
+        .poker-table-content {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .center-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            position: absolute;
+        }
+        .community-cards { display: flex; justify-content: center; gap: 10px; min-height: 110px; }
+        
+        .pot-container { 
+            font-size: 1.3em; 
+            font-weight: bold; 
+            color: #ffeb3b; 
+            text-shadow: 1px 1px 2px #000; 
+            text-align: center;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 10;
+        }
+        .card { width: 70px; height: 100px; background-color: white; border-radius: 7px; border: 1px solid #333; display: inline-flex; flex-direction: column; justify-content: space-between; padding: 4px; font-size: 20px; font-weight: bold; position: relative; box-shadow: 2px 2px 5px rgba(0,0,0,0.4); }
+        .card.red { color: #d32f2f; }
+        .card.black { color: #212121; }
+        .card.hidden { background-image: repeating-linear-gradient(45deg, #6c1212, #6c1212 10px, #a81c1c 10px, #a81c1c 20px); color: transparent; }
+        .card span:last-child { transform: rotate(180deg); }
+
+        /* --- ZONAS DE JUGADORES --- */
+        .player-area { position: absolute; width: 180px; text-align: center; background-color: rgba(0, 0, 0, 0.25); padding: 8px; border-radius: 15px; border: 2px solid rgba(255, 255, 255, 0.1); transition: all 0.3s; }
+        .player-area.active {
+            border-color: #fbc02d;
+            box-shadow:
+                0 0 15px rgba(251, 192, 45, 0.7),
+                0 0 25px rgba(251, 192, 45, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+            transition: all 0.3s ease;
+        }
+
+        .turn-indicator {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg,
+                rgba(255, 193, 7, 0.95),
+                rgba(255, 193, 7, 0.85)
+            );
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: rgba(0, 0, 0, 0.9);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: bold;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow:
+                0 4px 12px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.4);
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        .turn-indicator.show {
+            opacity: 1;
+            animation: turnGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes turnGlow {
+            0%, 100% {
+                box-shadow:
+                    0 4px 12px rgba(0, 0, 0, 0.3),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+                    0 0 8px rgba(255, 193, 7, 0.4);
+            }
+            50% {
+                box-shadow:
+                    0 4px 12px rgba(0, 0, 0, 0.3),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+                    0 0 12px rgba(255, 193, 7, 0.6),
+                    0 0 16px rgba(255, 193, 7, 0.3);
+            }
+        }
+        .player-area.all-in { border-color: #e53935; box-shadow: 0 0 15px rgba(229, 57, 53, 0.7); }
+        .player-area.folded { opacity: 0.5; filter: grayscale(0.7); }
+        .player-area.eliminated { opacity: 0.4; filter: grayscale(1); }
+
+        #player-1-area { bottom: -100px; left: 50%; transform: translateX(-50%); }
+        #player-0-area { bottom: 30px; left: 25px; }
+        #player-2-area { top: 30px; left: 25px; }
+        #player-3-area { top: -80px; left: 50%; transform: translateX(-50%); } /* Más visible */
+        #player-4-area { top: -35px; right: 25px; }
+        #player-5-area { bottom: -35px; right: 25px; }
+
+        .player-hand { display: flex; justify-content: center; gap: 4px; margin-top: 5px; }
+        .player-info { font-size: 1em; font-weight: bold; }
+        .player-chips, .player-status, .player-bet { font-size: 0.85em; }
+        .player-bet { color: #81d4fa; font-weight: bold; }
+        .player-status { font-style: italic; color: #ffcc80; height: 18px; }
+
+        .player-position { position: absolute; top: -12px; right: -12px; background-color: #c62828; color: white; padding: 3px 8px; border-radius: 15px; font-size: 0.8em; font-weight: bold; border: 2px solid white; box-shadow: 1px 1px 5px rgba(0,0,0,0.5); }
+        .player-position.btn { background-color: #0288d1; }
+        .player-position.sb { background-color: #f57c00; }
+        .player-position.bb { background-color: #c62828; }
+        .player-position.utg { background-color: #6a1b9a; }
+        .player-position.mp { background-color: #2e7d32; }
+        .player-position.co { background-color: #5d4037; }
+        
+        /* --- PANEL DE CONTROLES MODERNO --- */
+        .controls-panel { 
+            position: fixed; 
+            bottom: 0; 
+            left: 0; 
+            right: 0;
+            width: 100%; 
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255,255,255,0.2);
+            padding: 8px; 
+            box-sizing: border-box; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            gap: 4px; 
+            box-shadow: 0 -8px 32px rgba(0,0,0,0.3); 
+            z-index: 100; 
+            flex-wrap: wrap; 
+        }
+        
+        /* Desktop - Controles agrupados debajo del jugador */
+        @media (min-width: 1367px) {
+            .game-container {
+                position: relative !important;
+            }
+            
+            .controls-panel {
+                position: absolute !important;
+                bottom: 40px !important;
+                left: 50% !important;
+                transform: translateX(-50%) !important;
+                width: auto !important;
+                max-width: 600px !important;
+                background: linear-gradient(135deg, 
+                    rgba(255,255,255,0.15), 
+                    rgba(255,255,255,0.08)
+                ) !important;
+                backdrop-filter: blur(25px) !important;
+                -webkit-backdrop-filter: blur(25px) !important;
+                border: 1px solid rgba(255,255,255,0.3) !important;
+                border-radius: 15px !important;
+                padding: 12px 20px !important;
+                gap: 12px !important;
+                justify-content: center !important;
+                box-shadow: 
+                    0 8px 32px rgba(0,0,0,0.4),
+                    inset 0 1px 0 rgba(255,255,255,0.2) !important;
+                z-index: 100 !important;
+            }
+            
+            .controls-panel button {
+                padding: 10px 16px !important;
+                font-size: 14px !important;
+                min-width: 90px !important;
+                border-radius: 10px !important;
+                background: linear-gradient(135deg, 
+                    rgba(255,255,255,0.2), 
+                    rgba(255,255,255,0.1)
+                ) !important;
+                border: 1px solid rgba(255,255,255,0.3) !important;
+                backdrop-filter: blur(15px) !important;
+                -webkit-backdrop-filter: blur(15px) !important;
+                transition: all 0.3s ease !important;
+            }
+            
+            .controls-panel button:hover:not(:disabled) {
+                transform: translateY(-2px) scale(1.05) !important;
+                box-shadow: 0 6px 20px rgba(0,0,0,0.3) !important;
+                background: linear-gradient(135deg, 
+                    rgba(255,255,255,0.25), 
+                    rgba(255,255,255,0.15)
+                ) !important;
+            }
+            
+            .bet-slider-container {
+                display: flex !important;
+                align-items: center !important;
+                gap: 8px !important;
+                background: rgba(255,255,255,0.1) !important;
+                border-radius: 8px !important;
+                padding: 6px 10px !important;
+                border: 1px solid rgba(255,255,255,0.2) !important;
+            }
+            
+            #bet-amount-slider {
+                width: 120px !important;
+                height: 6px !important;
+                background: rgba(255,255,255,0.3) !important;
+                border-radius: 3px !important;
+            }
+            
+            #bet-amount-value {
+                font-size: 12px !important;
+                font-weight: bold !important;
+                color: #ffeb3b !important;
+                text-shadow: 0 1px 2px rgba(0,0,0,0.5) !important;
+                min-width: 35px !important;
+                text-align: center !important;
+            }
+        }
+        .controls-panel button { 
+            padding: 8px 12px; 
+            font-size: 0.85em; 
+            font-weight: 500; 
+            cursor: pointer; 
+            border-radius: 12px; 
+            border: 1px solid rgba(255,255,255,0.2); 
+            color: white; 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+            min-width: 70px; 
+            flex: 1; 
+            max-width: 120px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05));
+            backdrop-filter: blur(10px);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.2);
+        }
+        .btn-fold { 
+            background: linear-gradient(135deg, rgba(220, 53, 69, 0.3), rgba(220, 53, 69, 0.1));
+            border-color: rgba(220, 53, 69, 0.4);
+        }
+        .btn-check { 
+            background: linear-gradient(135deg, rgba(40, 167, 69, 0.3), rgba(40, 167, 69, 0.1));
+            border-color: rgba(40, 167, 69, 0.4);
+        }
+        .btn-call { 
+            background: linear-gradient(135deg, rgba(0, 123, 255, 0.3), rgba(0, 123, 255, 0.1));
+            border-color: rgba(0, 123, 255, 0.4);
+        }
+        .btn-bet { 
+            background: linear-gradient(135deg, rgba(255, 193, 7, 0.3), rgba(255, 193, 7, 0.1));
+            border-color: rgba(255, 193, 7, 0.4);
+        }
+        .btn-back-to-index { 
+            background: linear-gradient(135deg, rgba(156, 39, 176, 0.3), rgba(156, 39, 176, 0.1));
+            border-color: rgba(156, 39, 176, 0.4);
+        }
+        .controls-panel button:hover:not(:disabled) { 
+            transform: translateY(-1px) scale(1.02); 
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.3);
+            background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0.1));
+        }
+        .controls-panel button:active:not(:disabled) {
+            transform: translateY(0) scale(0.98);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2), inset 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .controls-panel button:disabled { 
+            background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+            border-color: rgba(255,255,255,0.1);
+            cursor: not-allowed; 
+            opacity: 0.4;
+            backdrop-filter: blur(5px);
+        }
+
+        .bet-slider-container { 
+            display: flex; 
+            align-items: center; 
+            gap: 6px; 
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.15);
+            padding: 6px 8px; 
+            border-radius: 12px; 
+            flex-wrap: nowrap; 
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.1);
+            width: 100%;
+            order: 10;
+        }
+        #bet-amount-slider { 
+            width: 120px; 
+            flex-shrink: 0;
+            height: 4px;
+            border-radius: 2px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.2), rgba(255,255,255,0.1));
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        #bet-amount-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7));
+            border: 1px solid rgba(255,255,255,0.3);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        #bet-amount-value { 
+            min-width: 50px; 
+            text-align: center; 
+            font-weight: 500; 
+            background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05));
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 4px 6px; 
+            border-radius: 8px; 
+            font-size: 0.9em;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.2);
+        }
+        
+        .chip-animation-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+        .animated-chip { position: absolute; width: 20px; height: 20px; background: radial-gradient(circle, #ffeb3b 0%, #f57c00 70%, #e65100 100%); border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.3); animation: chipMove 0.7s ease-in-out forwards; }
+        @keyframes chipMove { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.5); } }
+
+        /* =======================================
+           RESPONSIVE DESIGN - MOBILE FIRST
+           ======================================= */
+        
+        /* Mobile Portrait (< 480px) */
+        @media (max-width: 479px) {
+            body {
+                padding: 5px 5px 120px 5px;
+                overflow-y: auto;
+                overflow-x: hidden;
+                min-height: auto;
+                align-items: flex-start;
+            }
+            
+            .main-layout {
+                flex-direction: column;
+                height: auto;
+                min-height: 100vh;
+                gap: 15px;
+                max-width: none;
+                width: 100%;
+            }
+            
+            .action-log-panel {
+                width: calc(100% - 16px);
+                height: 140px;
+                order: 1;
+                position: static;
+                margin: 8px;
+                z-index: 500;
+                border-radius: 12px;
+                background: linear-gradient(135deg,
+                    rgba(255, 255, 255, 0.15),
+                    rgba(255, 255, 255, 0.08)
+                ) !important;
+                border: 1px solid rgba(255, 255, 255, 0.3) !important;
+                box-shadow:
+                    0 4px 20px rgba(0, 0, 0, 0.4),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+                backdrop-filter: blur(15px) !important;
+                -webkit-backdrop-filter: blur(15px) !important;
+            }
+            
+            .action-log-title {
+                font-size: 0.9em;
+                margin-bottom: 4px;
+                padding: 6px 0 2px 0;
+                text-align: center;
+                background: linear-gradient(135deg,
+                    rgba(255, 255, 255, 0.15),
+                    rgba(255, 255, 255, 0.08)
+                ) !important;
+                backdrop-filter: blur(12px) !important;
+                -webkit-backdrop-filter: blur(12px) !important;
+                border-radius: 6px !important;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+                color: rgba(255, 193, 7, 0.9) !important;
+                text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+            }
+            
+            .action-log-content {
+                max-height: 110px !important;
+                min-height: 110px !important;
+                overflow-y: auto !important;
+                padding-right: 6px !important;
+                font-size: 12px !important;
+            }
+            
+            .action-log-content             .log-entry {
+                font-size: 11px !important;
+                padding: 6px 8px !important;
+                margin-bottom: 3px !important;
+                line-height: 1.2 !important;
+                border-radius: 6px !important;
+                background: linear-gradient(135deg,
+                    rgba(255, 255, 255, 0.1),
+                    rgba(255, 255, 255, 0.05)
+                ) !important;
+                backdrop-filter: blur(10px) !important;
+                -webkit-backdrop-filter: blur(10px) !important;
+                box-shadow:
+                    0 2px 6px rgba(0, 0, 0, 0.15),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
+            }
+
+            .turn-indicator {
+                font-size: 10px !important;
+                padding: 3px 8px !important;
+                top: -12px !important;
+                backdrop-filter: blur(8px) !important;
+                -webkit-backdrop-filter: blur(8px) !important;
+            }
+            
+            .game-area {
+                order: 2;
+                width: 100%;
+                display: flex;
+                justify-content: center;
+                align-items: flex-start;
+                padding-top: 20px;
+                min-height: calc(100vh - 200px);
+            }
+            
+            .game-container {
+                width: 100%;
+                max-width: 360px;
+                height: 300px;
+                margin: 0;
+                padding: 15px;
+                border-radius: 120px;
+                border-width: 5px;
+            }
+            
+            .player-area {
+                width: 70px !important;
+                height: 70px !important;
+                font-size: 11px;
+            }
+            
+            .player-cards {
+                gap: 3px;
+            }
+            
+            /* CARTAS MÁS GRANDES EN MÓVIL */
+            .card {
+                width: 28px !important;
+                height: 40px !important;
+                font-size: 11px !important;
+                border-radius: 3px;
+                padding: 2px !important;
+            }
+            
+            .community-cards-container {
+                top: 45% !important;
+                left: 50% !important;
+                transform: translate(-50%, -50%);
+                width: auto !important;
+            }
+            
+            .community-cards {
+                gap: 4px;
+            }
+            
+            .community-cards .card {
+                width: 32px !important;
+                height: 45px !important;
+                font-size: 12px !important;
+            }
+            
+            .pot-container {
+                font-size: 0.6em !important;
+                margin-bottom: 8px !important;
+            }
+            
+            /* CONTROLES PANEL RESPONSIVE - MÁS COMPACTO */
+            .controls-panel {
+                display: flex !important;
+                flex-wrap: wrap !important;
+                gap: 6px !important;
+                width: 100% !important;
+                max-width: 380px !important;
+                padding: 8px !important;
+                margin: 0 auto !important;
+                justify-content: center !important;
+            }
+            
+            /* BOTONES DE CONTROL DEL JUEGO - MÁS PEQUEÑOS */
+            .btn-back-to-index, #btn-new-tournament {
+                width: 100% !important;
+                padding: 8px 12px !important;
+                font-size: 12px !important;
+                margin: 2px 0 !important;
+                border-radius: 6px !important;
+                max-width: 200px !important;
+            }
+            
+            /* PANEL DE CONTROLES MÓVIL - ANCHO COMPLETO */
+            .controls-panel {
+                padding: 6px 8px !important;
+                gap: 3px !important;
+                width: 100% !important;
+                left: 0 !important;
+                right: 0 !important;
+                margin: 0 !important;
+                justify-content: space-between !important;
+            }
+
+            /* BOTONES ESPECÍFICOS RESPONSIVE - CRISTAL COMPACTO */
+            .controls-panel button {
+                padding: 8px 6px !important;
+                font-size: 9px !important;
+                margin: 0 !important;
+                min-width: 50px !important;
+                border-radius: 8px !important;
+                flex: 1 !important;
+                max-width: none !important;
+                backdrop-filter: blur(15px) !important;
+                background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0.08)) !important;
+                border: 1px solid rgba(255,255,255,0.25) !important;
+                box-shadow: 0 2px 6px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.3) !important;
+            }
+            
+            .btn-fold, .btn-check, .btn-call, .btn-back-to-index {
+                padding: 8px 6px !important;
+                font-size: 9px !important;
+                flex: 1 !important;
+                max-width: none !important;
+                min-width: 50px !important;
+                margin: 0 !important;
+                backdrop-filter: blur(15px) !important;
+                border-radius: 8px !important;
+            }
+
+            .btn-bet {
+                padding: 6px 8px !important;
+                font-size: 9px !important;
+                flex-shrink: 0 !important;
+                min-width: 70px !important;
+                backdrop-filter: blur(15px) !important;
+                border-radius: 8px !important;
+            }
+            
+            .bet-slider-container {
+                display: flex !important;
+                align-items: center !important;
+                gap: 6px !important;
+                width: calc(100% - 6px) !important;
+                padding: 6px 8px !important;
+                background: linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05)) !important;
+                backdrop-filter: blur(12px) !important;
+                border: 1px solid rgba(255,255,255,0.2) !important;
+                border-radius: 10px !important;
+                flex-wrap: nowrap !important;
+                justify-content: center !important;
+                box-shadow: 0 1px 4px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.2) !important;
+                order: 10 !important;
+                margin: 3px 0 0 0 !important;
+            }
+            
+            #bet-amount-slider {
+                flex: 1 !important;
+                height: 3px !important;
+                background: linear-gradient(90deg, rgba(255,255,255,0.3), rgba(255,255,255,0.15)) !important;
+                border-radius: 2px !important;
+                outline: none !important;
+                -webkit-appearance: none !important;
+                appearance: none !important;
+            }
+            
+            #bet-amount-slider::-webkit-slider-thumb {
+                -webkit-appearance: none !important;
+                appearance: none !important;
+                width: 12px !important;
+                height: 12px !important;
+                border-radius: 50% !important;
+                background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7)) !important;
+                border: 1px solid rgba(255,255,255,0.4) !important;
+                cursor: pointer !important;
+                box-shadow: 0 1px 3px rgba(0,0,0,0.2) !important;
+            }
+            
+            #bet-amount-value {
+                min-width: 45px !important;
+                text-align: center !important;
+                font-size: 11px !important;
+                padding: 4px 8px !important;
+                background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0.08)) !important;
+                backdrop-filter: blur(8px) !important;
+                border: 1px solid rgba(255,255,255,0.25) !important;
+                color: white !important;
+                border-radius: 6px !important;
+                box-shadow: 0 1px 3px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.2) !important;
+                flex-shrink: 0 !important;
+            }
+
+            .btn-new-tournament {
+                display: none !important;
+            }
+            
+            .log-entry {
+                font-size: 0.8em;
+                padding: 6px;
+                margin-bottom: 6px;
+            }
+            
+            /* Adjust player positions for mobile - Reorganized */
+            .player-area:nth-child(1) { top: 15%; right: 8%; } /* IA 1 - arriba derecha */
+            .player-area:nth-child(2) { bottom: 15%; left: 50%; transform: translateX(-50%); } /* Tú - abajo centro */
+            .player-area:nth-child(3) { bottom: 50%; left: 8%; } /* IA 2 - izquierda centro */
+            .player-area:nth-child(4) { top: 15%; left: 50%; transform: translateX(-50%); } /* IA 3 - arriba centro */
+            .player-area:nth-child(5) { bottom: 50%; right: 8%; } /* IA 4 - derecha centro */
+            .player-area:nth-child(6) { bottom: 15%; right: 8%; } /* IA 5 - abajo derecha */
+        }
+
+        /* Mobile Landscape & Small Tablets (480px - 768px) */
+        @media (min-width: 480px) and (max-width: 768px) {
+            /* Adjust player positions for tablets - Better spacing */
+            .player-area:nth-child(1) { top: 12%; right: 10%; } /* IA 1 - arriba derecha */
+            .player-area:nth-child(2) { bottom: 12%; left: 50%; transform: translateX(-50%); } /* Tú - abajo centro */
+            .player-area:nth-child(3) { bottom: 45%; left: 10%; } /* IA 2 - izquierda centro */
+            .player-area:nth-child(4) { top: 12%; left: 50%; transform: translateX(-50%); } /* IA 3 - arriba centro */
+            .player-area:nth-child(5) { bottom: 45%; right: 10%; } /* IA 4 - derecha centro */
+            .player-area:nth-child(6) { bottom: 12%; right: 10%; } /* IA 5 - abajo derecha */
+
+            .pot-container {
+                font-size: 0.6em !important;
+                margin-bottom: 8px !important;
+            }
+
+        /* Mobile Landscape & Small Tablets (480px - 768px) - Fixed positioning */
+        @media (min-width: 480px) and (max-width: 768px) {
+            body {
+                padding: 8px !important;
+                overflow-y: auto;
+                min-height: auto;
+                align-items: flex-start;
+            }
+            
+            .main-layout {
+                flex-direction: column;
+                height: auto;
+                min-height: 100vh;
+                gap: 18px;
+                max-width: none;
+            }
+            
+            .action-log-panel {
+                width: 100%;
+                height: 260px;
+                order: 2;
+                position: relative !important;
+                bottom: auto !important;
+                left: auto !important;
+                right: auto !important;
+                z-index: auto !important;
+                border-radius: 15px !important;
+                margin-top: 18px !important;
+                background: linear-gradient(135deg,
+                    rgba(255, 255, 255, 0.12),
+                    rgba(255, 255, 255, 0.06)
+                ) !important;
+                border: 1px solid rgba(255, 255, 255, 0.25) !important;
+                box-shadow:
+                    0 6px 25px rgba(0, 0, 0, 0.35),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+                backdrop-filter: blur(18px) !important;
+                -webkit-backdrop-filter: blur(18px) !important;
+            }
+            
+            .game-area {
+                order: 1;
+                width: 100%;
+                display: flex;
+                justify-content: center;
+                align-items: flex-start;
+                padding-top: 30px;
+                min-height: calc(100vh - 380px);
+            }
+            
+            .game-container {
+                width: 100%;
+                max-width: 520px;
+                height: 420px;
+                margin: 0;
+                padding: 30px;
+                border-radius: 210px;
+                border-width: 8px;
+            }
+            
+            .player-area {
+                width: 80px !important;
+                height: 80px !important;
+                font-size: 12px;
+            }
+            
+            /* CARTAS MÁS GRANDES EN TABLET */
+            .card {
+                width: 35px !important;
+                height: 50px !important;
+                font-size: 14px !important;
+                padding: 3px !important;
+            }
+            
+            .community-cards .card {
+                width: 40px !important;
+                height: 55px !important;
+                font-size: 16px !important;
+            }
+            
+            .pot-container {
+                font-size: 0.6em !important;
+                margin-bottom: 10px !important;
+            }
+            
+            /* CONTROLES RESPONSIVE TABLET */
+            .controls-panel {
+                display: flex !important;
+                flex-wrap: wrap !important;
+                justify-content: center !important;
+                gap: 12px !important;
+                width: 100% !important;
+                max-width: 520px !important;
+                padding: 15px !important;
+                margin: 0 auto !important;
+            }
+            
+            /* BOTONES DE CONTROL DEL JUEGO */
+            .btn-back-to-index, #btn-new-tournament {
+                width: 100% !important;
+                padding: 13px 20px !important;
+                font-size: 15px !important;
+                margin: 8px 0 !important;
+                border-radius: 8px !important;
+                max-width: 300px !important;
+            }
+            
+            .controls-panel button {
+                padding: 13px 20px !important;
+                font-size: 15px !important;
+                min-width: 110px !important;
+            }
+            
+            .btn-fold, .btn-check, .btn-call, .btn-bet {
+                padding: 13px 20px !important;
+                font-size: 15px !important;
+                min-width: 110px !important;
+            }
+            
+            .bet-slider-container {
+                display: flex !important;
+                align-items: center !important;
+                gap: 12px !important;
+                width: 100% !important;
+                padding: 12px !important;
+                background-color: #424242 !important;
+                border-radius: 8px !important;
+                justify-content: center !important;
+            }
+            
+            #bet-amount-slider {
+                width: 220px !important;
+                min-height: 35px !important;
+            }
+            
+            #bet-amount-value {
+                min-width: 80px !important;
+                text-align: center !important;
+                font-size: 16px !important;
+                padding: 6px 10px !important;
+            }
+
+            .turn-indicator {
+                font-size: 12px !important;
+                padding: 4px 10px !important;
+                top: -14px !important;
+                backdrop-filter: blur(10px) !important;
+                -webkit-backdrop-filter: blur(10px) !important;
+            }
+        }
+        
+        /* iPad Mini y tablets portrait específicos (768x1024 y similares) */
+        @media (min-width: 768px) and (max-width: 820px) and (min-height: 1000px) and (orientation: portrait) {
+            .main-layout {
+                flex-direction: row;
+                height: 100vh;
+                gap: 15px;
+            }
+            
+            .action-log-panel {
+                width: 280px;
+                height: calc(100vh - 20px);
+                order: 1;
+                position: relative !important;
+                bottom: auto !important;
+                left: auto !important;
+                right: auto !important;
+                z-index: auto !important;
+                border-radius: 15px !important;
+                margin: 10px;
+                background: linear-gradient(135deg,
+                    rgba(255, 255, 255, 0.15),
+                    rgba(255, 255, 255, 0.08)
+                ) !important;
+                border: 1px solid rgba(255, 255, 255, 0.3) !important;
+                box-shadow:
+                    0 4px 20px rgba(0, 0, 0, 0.4),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+                backdrop-filter: blur(18px) !important;
+                -webkit-backdrop-filter: blur(18px) !important;
+            }
+            
+            .game-area {
+                order: 2;
+                flex: 1;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            }
+            
+            .game-container {
+                width: 100%;
+                max-width: 450px;
+                height: 400px;
+                margin: 0;
+            }
+            
+            /* Posiciones de jugadores para iPad Mini portrait */
+            .player-area:nth-child(1) { top: 8%; right: 12%; } /* IA 1 - arriba derecha */
+            .player-area:nth-child(2) { bottom: 8%; left: 50%; transform: translateX(-50%); } /* Tú - abajo centro */
+            .player-area:nth-child(3) { bottom: 40%; left: 12%; } /* IA 2 - izquierda centro */
+            .player-area:nth-child(4) { top: 8%; left: 50%; transform: translateX(-50%); } /* IA 3 - arriba centro */
+            .player-area:nth-child(5) { bottom: 40%; right: 12%; } /* IA 4 - derecha centro */
+            .player-area:nth-child(6) { bottom: 8%; right: 12%; } /* IA 5 - abajo derecha */
+            
+            .pot-container {
+                font-size: 1.2em !important;
+                margin-bottom: 10px !important;
+            }
+        }
+
+        /* Tablets landscape (769px - 1024px) */
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .main-layout {
+                flex-direction: column;
+                height: auto;
+                min-height: 100vh;
+                gap: 20px;
+            }
+            
+            .action-log-panel {
+                width: 100%;
+                height: 290px;
+                order: 2;
+                position: relative !important;
+                bottom: auto !important;
+                left: auto !important;
+                right: auto !important;
+                z-index: auto !important;
+                border-radius: 15px !important;
+                margin-top: 20px !important;
+                background: linear-gradient(135deg,
+                    rgba(255, 255, 255, 0.12),
+                    rgba(255, 255, 255, 0.06)
+                ) !important;
+                border: 1px solid rgba(255, 255, 255, 0.25) !important;
+                box-shadow:
+                    0 6px 25px rgba(0, 0, 0, 0.35),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+                backdrop-filter: blur(18px) !important;
+                -webkit-backdrop-filter: blur(18px) !important;
+            }
+            
+            .game-area {
+                order: 1;
+                width: 100%;
+                display: flex;
+                justify-content: center;
+                align-items: flex-start;
+                padding-top: 40px;
+                min-height: calc(100vh - 410px);
+            }
+            
+            .game-container {
+                width: 100%;
+                max-width: 700px;
+                height: 500px;
+                margin: 0;
+            }
+            
+            /* CARTAS NORMALES EN TABLET GRANDE */
+            .card {
+                width: 45px !important;
+                height: 65px !important;
+                font-size: 16px !important;
+            }
+            
+            .community-cards .card {
+                width: 50px !important;
+                height: 70px !important;
+                font-size: 18px !important;
+            }
+            
+            
+            /* CONTROLES RESPONSIVE TABLET GRANDE */
+            .controls-panel {
+                display: flex !important;
+                flex-wrap: wrap !important;
+                justify-content: center !important;
+                gap: 15px !important;
+                width: 100% !important;
+                max-width: 700px !important;
+                padding: 18px !important;
+                margin: 0 auto !important;
+            }
+            
+            /* BOTONES DE CONTROL DEL JUEGO */
+            .btn-back-to-index, #btn-new-tournament {
+                width: auto !important;
+                padding: 14px 25px !important;
+                font-size: 16px !important;
+                margin: 10px 0 !important;
+                border-radius: 8px !important;
+                min-width: 200px !important;
+            }
+            
+            .controls-panel button {
+                padding: 14px 25px !important;
+                font-size: 16px !important;
+                min-width: 130px !important;
+            }
+            
+            .btn-fold, .btn-check, .btn-call, .btn-bet {
+                padding: 14px 25px !important;
+                font-size: 16px !important;
+                min-width: 130px !important;
+            }
+            
+            .bet-slider-container {
+                display: flex !important;
+                align-items: center !important;
+                gap: 15px !important;
+                width: 100% !important;
+                max-width: 400px !important;
+                padding: 15px !important;
+                background-color: #424242 !important;
+                border-radius: 8px !important;
+                justify-content: center !important;
+            }
+            
+            #bet-amount-slider {
+                width: 250px !important;
+                min-height: 30px !important;
+            }
+            
+            #bet-amount-value {
+                min-width: 90px !important;
+                text-align: center !important;
+                font-size: 18px !important;
+                padding: 8px 12px !important;
+            }
+
+            .turn-indicator {
+                font-size: 13px !important;
+                padding: 5px 12px !important;
+                top: -16px !important;
+                backdrop-filter: blur(12px) !important;
+                -webkit-backdrop-filter: blur(12px) !important;
+            }
+
+            /* Player positions for tablets - Better spacing */
+            .player-area:nth-child(1) { top: 10%; right: 12%; } /* IA 1 - arriba derecha */
+            .player-area:nth-child(2) { bottom: 10%; left: 50%; transform: translateX(-50%); } /* Tú - abajo centro */
+            .player-area:nth-child(3) { bottom: 45%; left: 12%; } /* IA 2 - izquierda centro */
+            .player-area:nth-child(4) { top: 10%; left: 50%; transform: translateX(-50%); } /* IA 3 - arriba centro */
+            .player-area:nth-child(5) { bottom: 45%; right: 12%; } /* IA 4 - derecha centro */
+            .player-area:nth-child(6) { bottom: 10%; right: 12%; } /* IA 5 - abajo derecha */
+
+        }
+        
+        /* Laptop/Desktop Small (1025px - 1366px) */
+        @media (min-width: 1025px) and (max-width: 1366px) {
+            .main-layout {
+                max-width: 1300px;
+            }
+            
+            .action-log-panel {
+                width: 280px;
+            }
+            
+            .game-container {
+                max-width: 950px;
+                height: 550px;
+            }
+        }
+        
+        /* Large Screens (> 1366px) */
+        @media (min-width: 1367px) {
+            .main-layout {
+                max-width: 1600px;
+            }
+            
+            .action-log-panel {
+                width: 320px;
+                height: 85vh;
+            }
+            
+            .game-container {
+                max-width: 1100px;
+                height: 600px;
+            }
+        }
+        
+        /* Touch Devices - Better button accessibility */
+        @media (hover: none) and (pointer: coarse) {
+            .controls-panel button,
+            .btn-fold, .btn-check, .btn-call, .btn-bet {
+                min-height: 36px !important;
+                touch-action: manipulation !important;
+                user-select: none !important;
+                -webkit-tap-highlight-color: rgba(255, 255, 255, 0.3) !important;
+            }
+            
+            .controls-panel button:hover,
+            .btn-fold:hover, .btn-check:hover, .btn-call:hover, .btn-bet:hover {
+                transform: none !important;
+            }
+            
+            .controls-panel button:active,
+            .btn-fold:active, .btn-check:active, .btn-call:active, .btn-bet:active {
+                transform: scale(0.95) !important;
+                opacity: 0.8 !important;
+            }
+            
+            #bet-amount-slider {
+                min-height: 44px !important;
+                -webkit-appearance: none !important;
+                appearance: none !important;
+                background: #666 !important;
+                border-radius: 22px !important;
+                outline: none !important;
+            }
+            
+            #bet-amount-slider::-webkit-slider-thumb {
+                -webkit-appearance: none !important;
+                appearance: none !important;
+                width: 28px !important;
+                height: 28px !important;
+                border-radius: 50% !important;
+                background: #ffc107 !important;
+                cursor: pointer !important;
+                border: 2px solid #fff !important;
+                box-shadow: 0 2px 6px rgba(0,0,0,0.3) !important;
+            }
+            
+            #bet-amount-slider::-moz-range-thumb {
+                width: 28px !important;
+                height: 28px !important;
+                border-radius: 50% !important;
+                background: #ffc107 !important;
+                cursor: pointer !important;
+                border: 2px solid #fff !important;
+                box-shadow: 0 2px 6px rgba(0,0,0,0.3) !important;
+            }
+        }
+        
+        /* Orientation specific adjustments */
+        @media screen and (orientation: landscape) and (max-height: 600px) {
+            body {
+                align-items: flex-start;
+                padding: 10px !important;
+            }
+            
+            .main-layout {
+                flex-direction: row;
+                height: auto;
+                min-height: 100vh;
+            }
+            
+            .action-log-panel {
+                width: 250px;
+                height: calc(100vh - 20px);
+                order: 1;
+                position: relative !important;
+                bottom: auto !important;
+                left: auto !important;
+                right: auto !important;
+                z-index: auto !important;
+                border-radius: 15px !important;
+                background: linear-gradient(135deg,
+                    rgba(255, 255, 255, 0.12),
+                    rgba(255, 255, 255, 0.06)
+                ) !important;
+                border: 1px solid rgba(255, 255, 255, 0.25) !important;
+                box-shadow:
+                    0 6px 25px rgba(0, 0, 0, 0.35),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+                backdrop-filter: blur(18px) !important;
+                -webkit-backdrop-filter: blur(18px) !important;
+            }
+            
+            .game-area {
+                order: 2;
+                flex: 1;
+            }
+            
+            .game-container {
+                height: 280px;
+                margin-bottom: 60px;
+            }
+        }
+    }
+    </style>
+</head>
+<body>
+
+<div class="main-layout">
+    <div class="action-log-panel">
+        <div class="action-log-title">📋 Log de Acciones</div>
+        <div class="action-log-content" id="action-log-content"></div>
+    </div>
+    <div class="game-area">
+        <div class="game-wrapper">
+            <div class="game-container">
+                <div class="chip-animation-container" id="chip-animation-container"></div>
+                <div class="poker-table-content">
+                    <div class="center-stage">
+                        <div class="community-cards" id="community-cards-container"></div>
+                        <div class="pot-container" id="pot-container">Pozo: 0</div>
+                    </div>
+                    <div class="player-area" id="player-0-area"> <div class="turn-indicator" id="turn-indicator-0">TURNO</div> <div class="player-position" id="pos-0"></div> <div class="player-info">IA 1</div> <div class="player-chips">Fichas: <span id="chips-0">1000</span></div> <div class="player-bet">Apuesta: <span id="bet-0">0</span></div> <div class="player-status" id="status-0"></div> <div class="player-hand" id="hand-0"></div> </div>
+                    <div class="player-area" id="player-1-area"> <div class="turn-indicator" id="turn-indicator-1">TU TURNO</div> <div class="player-position" id="pos-1"></div> <div class="player-info">Tú</div> <div class="player-chips">Fichas: <span id="chips-1">1000</span></div> <div class="player-bet">Apuesta: <span id="bet-1">0</span></div> <div class="player-status" id="status-1"></div> <div class="player-hand" id="hand-1"></div> </div>
+                    <div class="player-area" id="player-2-area"> <div class="turn-indicator" id="turn-indicator-2">TURNO</div> <div class="player-position" id="pos-2"></div> <div class="player-info">IA 2</div> <div class="player-chips">Fichas: <span id="chips-2">1000</span></div> <div class="player-bet">Apuesta: <span id="bet-2">0</span></div> <div class="player-status" id="status-2"></div> <div class="player-hand" id="hand-2"></div> </div>
+                    <div class="player-area" id="player-3-area"> <div class="turn-indicator" id="turn-indicator-3">TURNO</div> <div class="player-position" id="pos-3"></div> <div class="player-info">IA 3</div> <div class="player-chips">Fichas: <span id="chips-3">1000</span></div> <div class="player-bet">Apuesta: <span id="bet-3">0</span></div> <div class="player-status" id="status-3"></div> <div class="player-hand" id="hand-3"></div> </div>
+                    <div class="player-area" id="player-4-area"> <div class="turn-indicator" id="turn-indicator-4">TURNO</div> <div class="player-position" id="pos-4"></div> <div class="player-info">IA 4</div> <div class="player-chips">Fichas: <span id="chips-4">1000</span></div> <div class="player-bet">Apuesta: <span id="bet-4">0</span></div> <div class="player-status" id="status-4"></div> <div class="player-hand" id="hand-4"></div> </div>
+                    <div class="player-area" id="player-5-area"> <div class="turn-indicator" id="turn-indicator-5">TURNO</div> <div class="player-position" id="pos-5"></div> <div class="player-info">IA 5</div> <div class="player-chips">Fichas: <span id="chips-5">1000</span></div> <div class="player-bet">Apuesta: <span id="bet-5">0</span></div> <div class="player-status" id="status-5"></div> <div class="player-hand" id="hand-5"></div> </div>
+                </div>
+            </div>
+            <div class="controls-panel" id="player-controls">
+                <button type="button" id="btn-fold" class="btn-fold">Retirarse</button>
+                <button type="button" id="btn-check" class="btn-check">Pasar</button>
+                <button type="button" id="btn-call" class="btn-call">Igualar</button>
+                <button type="button" id="btn-back-to-index" class="btn-back-to-index">🏠 Inicio</button>
+                <div class="bet-slider-container">
+                    <button type="button" id="btn-bet" class="btn-bet">Apostar/Subir</button>
+                    <input type="range" id="bet-amount-slider" min="20" max="1000" step="10">
+                    <span id="bet-amount-value">20</span>
+                </div>
+                <button type="button" id="btn-new-tournament" style="display:none;" class="btn-new-tournament">Jugar de Nuevo</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// --- MÓDULO 1: CONFIGURACIÓN Y ESTADO DEL JUEGO ---
+const PALOS = ['♥', '♦', '♣', '♠'];
+const VALORES = ['2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A'];
+const VALOR_MAP = { '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, 'T': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14 };
+const STARTING_CHIPS = 1000;
+
+let gameState;
+let handNumber = 1;
+
+function inicializarTorneo() {
+    handNumber = 1;
+    document.getElementById('action-log-content').innerHTML = '';
+    gameState = {
+        players: [
+            { id: 0, name: 'IA 1', chips: STARTING_CHIPS, hand: [], bet: 0, totalInvested: 0, inHand: true, isAI: true, personality: 'aggressive', hasActed: false },
+            { id: 1, name: 'Tú', chips: STARTING_CHIPS, hand: [], bet: 0, totalInvested: 0, inHand: true, isAI: false, hasActed: false },
+            { id: 2, name: 'IA 2', chips: STARTING_CHIPS, hand: [], bet: 0, totalInvested: 0, inHand: true, isAI: true, personality: 'standard', hasActed: false },
+            { id: 3, name: 'IA 3', chips: STARTING_CHIPS, hand: [], bet: 0, totalInvested: 0, inHand: true, isAI: true, personality: 'conservative', hasActed: false },
+            { id: 4, name: 'IA 4', chips: STARTING_CHIPS, hand: [], bet: 0, totalInvested: 0, inHand: true, isAI: true, personality: 'standard', hasActed: false },
+            { id: 5, name: 'IA 5', chips: STARTING_CHIPS, hand: [], bet: 0, totalInvested: 0, inHand: true, isAI: true, personality: 'aggressive', hasActed: false },
+        ],
+        deck: [],
+        communityCards: [],
+        pot: 0,
+        currentBet: 0,
+        currentPlayerIndex: 0,
+        dealerIndex: -1,
+        round: 'pre-flop',
+        lastRaiserId: -1, // <<<< IMPORTANTE para la lógica de apuestas
+        bigBlind: 20,
+        smallBlind: 10,
+    };
+    document.querySelectorAll('.player-area').forEach(el => el.classList.remove('eliminated', 'folded', 'all-in'));
+    document.querySelectorAll('.turn-indicator').forEach(indicator => {
+        indicator.classList.remove('show');
+    });
+    document.getElementById('btn-new-tournament').style.display = 'none';
+    iniciarMano();
+}
+
+// --- MÓDULO 2: LÓGICA DEL JUEGO ---
+
+function crearMazo() { return PALOS.flatMap(palo => VALORES.map(valor => ({ valor, palo }))); }
+function barajarMazo(mazo) { for (let i = mazo.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mazo[i], mazo[j]] = [mazo[j], mazo[i]]; } }
+
+function asignarPosiciones(dealerIndex) {
+    document.querySelectorAll('.player-position').forEach(el => { el.textContent = ''; el.className = 'player-position'; });
+    const activePlayers = gameState.players.map((p, i) => ({...p, originalIndex: i})).filter(p => p.chips > 0 || p.bet > 0);
+    const playerCount = activePlayers.length;
+    if (playerCount < 2) return;
+    const dealerPlayer = activePlayers.find(p => p.originalIndex === dealerIndex);
+    const dealerPosInActive = activePlayers.indexOf(dealerPlayer);
+    const positionNames = playerCount > 3 ? ['BTN', 'SB', 'BB', 'UTG', 'MP', 'CO'] : ['BTN', 'SB', 'BB'];
+    const positionAssignments = [];
+    activePlayers.forEach((player, index) => {
+        const posIndex = (index - dealerPosInActive + playerCount) % playerCount;
+        const posName = positionNames[posIndex] || '...';
+        const posElement = document.getElementById(`pos-${player.originalIndex}`);
+        if(posElement) { posElement.textContent = posName; posElement.classList.add(posName.toLowerCase()); }
+        positionAssignments.push(`${player.name}: ${posName}`);
+    });
+    // Registrar todas las posiciones en una sola entrada del log
+    addActionLog(`Posiciones: ${positionAssignments.join(' | ')}`, 'round-change');
+}
+
+function iniciarMano() {
+    if (gameState.players[1].chips <= 0) {
+        setMessage("Has sido eliminado.");
+        document.getElementById('btn-new-tournament').style.display = 'block';
+        deshabilitarControles();
+        return;
+    }
+    const playersWithChips = gameState.players.filter(p => p.chips > 0);
+    if (playersWithChips.length === 1) {
+        setMessage(`¡${playersWithChips[0].name} gana el torneo!`);
+        deshabilitarControles();
+        return;
+    }
+
+    addActionLog(`🏆 Comienza la Mano #${handNumber++}`, 'round-change');
+    gameState.deck = crearMazo();
+    barajarMazo(gameState.deck);
+    gameState.communityCards = [];
+    gameState.pot = 0;
+    gameState.round = 'pre-flop';
+    
+    do { gameState.dealerIndex = (gameState.dealerIndex + 1) % gameState.players.length; } while (gameState.players[gameState.dealerIndex].chips <= 0);
+    asignarPosiciones(gameState.dealerIndex);
+
+    const playerCount = gameState.players.length;
+    let smallBlindIndex = (gameState.dealerIndex + 1) % playerCount;
+    while(gameState.players[smallBlindIndex].chips <= 0) smallBlindIndex = (smallBlindIndex + 1) % playerCount;
+    let bigBlindIndex = (smallBlindIndex + 1) % playerCount;
+    while(gameState.players[bigBlindIndex].chips <= 0) bigBlindIndex = (bigBlindIndex + 1) % playerCount;
+    
+    gameState.players.forEach((player, index) => {
+        player.hand = []; player.inHand = player.chips > 0; player.bet = 0; player.totalInvested = 0; player.hasActed = false;
+        if (player.inHand) {
+            player.hand = [gameState.deck.pop(), gameState.deck.pop()];
+            // Mostrar cartas del usuario en el log del pre-flop
+            if (!player.isAI) {
+                const [card1, card2] = player.hand;
+                addActionLog(`Tus cartas: ${card1.valor}${card1.palo} ${card2.valor}${card2.palo}`, 'player-action');
+            }
+            if (index === smallBlindIndex) { player.bet = Math.min(gameState.smallBlind, player.chips); addActionLog(`${player.name} (SB) pone ${player.bet}`, player.isAI ? 'ai-action' : 'player-action'); }
+            if (index === bigBlindIndex) { player.bet = Math.min(gameState.bigBlind, player.chips); addActionLog(`${player.name} (BB) pone ${player.bet}`, player.isAI ? 'ai-action' : 'player-action'); }
+            player.chips -= player.bet;
+            player.totalInvested = player.bet;
+        }
+    });
+
+    gameState.currentBet = gameState.bigBlind;
+    gameState.lastRaiserId = gameState.players[bigBlindIndex].id; // El BB es el primer "raiser"
+    gameState.currentPlayerIndex = (bigBlindIndex + 1) % playerCount;
+    
+    actualizarUI();
+    setMessage('Ronda Pre-Flop');
+    procesarTurno();
+}
+
+function recolectarApuestas() {
+    gameState.players.forEach(p => { gameState.pot += p.bet; p.bet = 0; });
+}
+
+function avanzarRonda() {
+    recolectarApuestas();
+    
+    const jugadoresEnMano = gameState.players.filter(p => p.inHand);
+    const jugadoresActivos = jugadoresEnMano.filter(p => p.chips > 0).length;
+    
+    if (jugadoresEnMano.length <= 1 || (jugadoresActivos < 2 && jugadoresEnMano.length > 1)) {
+        // Si no quedan jugadores que puedan apostar, ir directo al final.
+        while (gameState.round !== 'river' && gameState.communityCards.length < 5) {
+            switch (gameState.round) {
+                case 'pre-flop': 
+                    gameState.round = 'flop'; 
+                    gameState.communityCards.push(...[gameState.deck.pop(), gameState.deck.pop(), gameState.deck.pop()]); 
+                    addActionLog('--- Flop ---', 'round-change'); 
+                    const flopCards = gameState.communityCards.slice(-3); 
+                    addActionLog(`Cartas del flop: ${flopCards[0].valor}${flopCards[0].palo} ${flopCards[1].valor}${flopCards[1].palo} ${flopCards[2].valor}${flopCards[2].palo}`, 'round-change'); 
+                    break;
+                case 'flop': 
+                    gameState.round = 'turn'; 
+                    gameState.communityCards.push(gameState.deck.pop()); 
+                    addActionLog('--- Turn ---', 'round-change'); 
+                    const turnCard = gameState.communityCards[gameState.communityCards.length - 1]; 
+                    addActionLog(`Carta del turn: ${turnCard.valor}${turnCard.palo}`, 'round-change'); 
+                    break;
+                case 'turn': 
+                    gameState.round = 'river'; 
+                    gameState.communityCards.push(gameState.deck.pop()); 
+                    addActionLog('--- River ---', 'round-change'); 
+                    const riverCard = gameState.communityCards[gameState.communityCards.length - 1]; 
+                    addActionLog(`Carta del river: ${riverCard.valor}${riverCard.palo}`, 'round-change'); 
+                    break;
+            }
+        }
+        finalizarMano(); return;
+    }
+
+    switch (gameState.round) {
+        case 'pre-flop': gameState.round = 'flop'; gameState.communityCards.push(...[gameState.deck.pop(), gameState.deck.pop(), gameState.deck.pop()]); setMessage('Ronda del Flop'); addActionLog('--- Flop ---', 'round-change'); const flopCards = gameState.communityCards.slice(-3); addActionLog(`Cartas del flop: ${flopCards[0].valor}${flopCards[0].palo} ${flopCards[1].valor}${flopCards[1].palo} ${flopCards[2].valor}${flopCards[2].palo}`, 'round-change'); break;
+        case 'flop': gameState.round = 'turn'; gameState.communityCards.push(gameState.deck.pop()); setMessage('Ronda del Turn'); addActionLog('--- Turn ---', 'round-change'); const turnCard = gameState.communityCards[gameState.communityCards.length - 1]; addActionLog(`Carta del turn: ${turnCard.valor}${turnCard.palo}`, 'round-change'); break;
+        case 'turn': gameState.round = 'river'; gameState.communityCards.push(gameState.deck.pop()); setMessage('Ronda del River'); addActionLog('--- River ---', 'round-change'); const riverCard = gameState.communityCards[gameState.communityCards.length - 1]; addActionLog(`Carta del river: ${riverCard.valor}${riverCard.palo}`, 'round-change'); break;
+        case 'river': finalizarMano(); return;
+    }
+    
+    gameState.currentBet = 0;
+    gameState.lastRaiserId = -1;
+    gameState.players.forEach(p => { if (p.inHand) p.hasActed = false; });
+
+    gameState.currentPlayerIndex = (gameState.dealerIndex + 1) % gameState.players.length;
+    while (!gameState.players[gameState.currentPlayerIndex].inHand || gameState.players[gameState.currentPlayerIndex].chips <= 0) {
+        gameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % gameState.players.length;
+    }
+    
+    actualizarUI();
+    procesarTurno();
+}
+
+
+// --- MÓDULO 3: EVALUACIÓN DE MANOS ---
+function evaluarMano(cartas) {
+    if (cartas.length < 5) return { rank: -1, value: 0 };
+    const combos = getCombinations(cartas, 5);
+    let best = { rank: -1, value: 0 };
+    combos.forEach(combo => {
+        const e = chequearManoDe5(combo);
+        if (e.rank > best.rank || (e.rank === best.rank && e.value > best.value)) best = e;
+    });
+    return best;
+}
+function chequearManoDe5(mano) {
+    mano.sort((a, b) => VALOR_MAP[b.valor] - VALOR_MAP[a.valor]);
+    const V = mano.map(c => VALOR_MAP[c.valor]);
+    const S = mano.map(c => c.palo);
+    const isF = new Set(S).size === 1;
+    const isS = V.every((v, i) => i === 0 || v === V[i - 1] - 1) ||
+                JSON.stringify(V) === JSON.stringify([14, 5, 4, 3, 2]);
+    const counts = V.reduce((a, v) => { a[v] = (a[v] || 0) + 1; return a; }, {});
+    const C = Object.values(counts).sort((a, b) => b - a);
+    const pV = parseInt(Object.keys(counts).sort((a, b) => counts[b] - counts[a] || b - a)[0]);
+
+    if (isS && isF) return {
+        rank: 8,
+        value: V[0] === 14 && V[1] === 5 ? 5 : V[0],
+        handName: V[0] === 14 ? "Escalera Real" : "Escalera de Color"
+    };
+    if (C[0] === 4) return { rank: 7, value: pV, handName: "Póker" };
+    if (C[0] === 3 && C[1] === 2) return { rank: 6, value: pV, handName: "Full House" };
+    if (isF) return { rank: 5, value: V[0], handName: "Color" };
+    if (isS) return {
+        rank: 4,
+        value: V[0] === 14 && V[1] === 5 ? 5 : V[0],
+        handName: "Escalera"
+    };
+    if (C[0] === 3) return { rank: 3, value: pV, handName: "Trío" };
+    if (C[0] === 2 && C[1] === 2) return { rank: 2, value: pV, handName: "Doble Pareja" };
+    if (C[0] === 2) return { rank: 1, value: pV, handName: "Pareja" };
+    return { rank: 0, value: V[0], handName: "Carta Alta" };
+}
+function getCombinations(array, size) { const r = []; function c(t, s) { if (t.length === size) { r.push([...t]); return; } for (let i = s; i < array.length; i++) { t.push(array[i]); c(t, i + 1); t.pop(); } } c([], 0); return r; }
+
+
+// --- MÓDULO 4: LÓGICA DE TURNOS Y ACCIONES ---
+// <<<<<< FUNCIÓN DE LÓGICA DE APUESTAS CORREGIDA >>>>>>
+function checkFinRondaApuestas() {
+    const jugadoresEnMano = gameState.players.filter(p => p.inHand);
+    if (jugadoresEnMano.length < 2) return true;
+
+    // Todos los que no están all-in deben tener la misma cantidad apostada
+    const jugadoresNoAllIn = jugadoresEnMano.filter(p => p.chips > 0);
+    const todosIgualados = jugadoresNoAllIn.every(p => p.bet === gameState.currentBet);
+    
+    // Todos los que no están all-in deben haber actuado después de la última subida
+    const todosActuaron = jugadoresNoAllIn.every(p => p.hasActed);
+    
+    // Si no ha habido apuestas (todos check), y todos han actuado, la ronda termina
+    if (gameState.currentBet === 0 && todosActuaron) {
+        return true;
+    }
+
+    // Si hay apuestas, todos deben haber igualado y haber tenido la oportunidad de actuar
+    return todosIgualados && todosActuaron;
+}
+
+function procesarTurno() {
+    actualizarUI();
+    if (checkFinRondaApuestas()) {
+        setTimeout(avanzarRonda, 1000);
+        return;
+    }
+    const jugadorActual = gameState.players[gameState.currentPlayerIndex];
+    if (!jugadorActual.inHand || (jugadorActual.chips === 0 && jugadorActual.inHand)) {
+        siguienteTurno();
+        return;
+    }
+
+    // Ocultar todos los indicadores de turno
+    document.querySelectorAll('.turn-indicator').forEach(indicator => {
+        indicator.classList.remove('show');
+    });
+    document.querySelectorAll('.player-area').forEach(el => el.classList.remove('active'));
+
+    // Activar el área del jugador actual
+    document.getElementById(`player-${jugadorActual.id}-area`).classList.add('active');
+
+    // Mostrar el indicador de turno del jugador actual
+    document.getElementById(`turn-indicator-${jugadorActual.id}`).classList.add('show');
+
+    if (!jugadorActual.isAI) {
+        setMessage(''); // Limpiar mensaje del centro
+        habilitarControles(jugadorActual);
+    } else {
+        setMessage(`Turno de ${jugadorActual.name}`);
+        setTimeout(() => {
+            const decision = decidirMovimientoIA(jugadorActual);
+            realizarAccion(jugadorActual.id, decision.action, decision.amount);
+        }, 1500);
+    }
+}
+function siguienteTurno() { gameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % gameState.players.length; procesarTurno(); }
+
+function realizarAccion(playerId, action, amount = 0) {
+    const player = gameState.players[playerId];
+    player.hasActed = true;
+    let statusText = "", logMessage = "";
+    const logType = player.isAI ? 'ai-action' : 'player-action';
+
+    switch(action) {
+        case 'fold': player.inHand = false; statusText = "Retirado"; logMessage = "se retira"; break;
+        case 'check': statusText = "Pasa"; logMessage = "pasa"; break;
+        case 'call':
+            const aPagar = gameState.currentBet - player.bet;
+            const pago = Math.min(aPagar, player.chips);
+            player.chips -= pago;
+            player.bet += pago;
+            player.totalInvested += pago;
+            statusText = player.chips === 0 ? "All-in" : "Iguala";
+            logMessage = player.chips === 0 ? `iguala y está All-in (${pago})` : `iguala (${pago})`;
+            if (pago > 0) animateChips(playerId);
+            break;
+        case 'bet': case 'raise':
+            const isRaise = gameState.currentBet > 0;
+            const apuestaTotal = Math.min(amount, player.chips + player.bet);
+            const add = apuestaTotal - player.bet;
+            player.chips -= add;
+            player.bet = apuestaTotal;
+            player.totalInvested += add;
+            gameState.currentBet = player.bet;
+            gameState.lastRaiserId = player.id;
+            gameState.players.forEach(p => { if (p.id !== playerId && p.inHand && p.chips > 0) p.hasActed = false; });
+            statusText = player.chips === 0 ? "All-in" : (isRaise ? `Sube a ${apuestaTotal}` : `Apuesta ${apuestaTotal}`);
+            logMessage = player.chips === 0 ? `${isRaise ? 'sube' : 'apuesta'} y está All-in` : `${isRaise ? 'sube a' : 'apuesta'} ${apuestaTotal}`;
+            if (add > 0) animateChips(playerId);
+            break;
+    }
+
+    document.getElementById(`status-${playerId}`).textContent = statusText;
+    if (player.chips === 0 && player.inHand) document.getElementById(`player-${playerId}-area`).classList.add('all-in');
+    if (logMessage) addActionLog(logMessage, logType, player.name);
+
+    // Actualizar UI inmediatamente para reflejar cambios visuales (como folded)
+    actualizarUI();
+
+    setTimeout(siguienteTurno, 500);
+}
+
+function finalizarMano() {
+    recolectarApuestas(); // Esto suma las apuestas de la última ronda al pozo principal.
+    const jugadoresEnMano = gameState.players.filter(p => p.inHand);
+
+    // Caso 1: Solo un jugador queda, gana por abandono.
+    if (jugadoresEnMano.length === 1) {
+        const ganador = jugadoresEnMano[0];
+        ganador.chips += gameState.pot;
+        setMessage(`${ganador.name} gana ${gameState.pot}.`);
+        addActionLog(`🏆 ${ganador.name} gana ${gameState.pot} por abandono.`, 'hand-result');
+    } else {
+        // Caso 2: Showdown, hay que evaluar manos y repartir botes.
+        jugadoresEnMano.forEach(p => {
+            p.evaluacion = evaluarMano([...p.hand, ...gameState.communityCards]);
+            // Mostramos la mano de todos en el log para claridad
+            const handStr = p.hand.map(c => c.valor + c.palo).join(' ');
+            addActionLog(`${p.name} muestra: ${handStr} (${p.evaluacion.handName})`, p.isAI ? 'ai-action' : 'player-action');
+        });
+
+        // --- LÓGICA DE BOTES CORREGIDA ---
+        let pots = [];
+        let jugadoresOrdenados = [...jugadoresEnMano].sort((a, b) => a.totalInvested - b.totalInvested);
+
+        while (jugadoresOrdenados.length > 0) {
+            const jugadorBase = jugadoresOrdenados[0];
+            const nivelInversion = jugadorBase.totalInvested;
+
+            if (nivelInversion <= 0) {
+                jugadoresOrdenados.shift();
+                continue;
+            }
+
+            let potAmount = 0;
+            let eligiblePlayers = [];
+
+            // Recorremos TODOS los jugadores originales para contribuir a este bote
+            gameState.players.forEach(p => {
+                const contribucion = Math.min(p.totalInvested, nivelInversion);
+                potAmount += contribucion;
+                p.totalInvested -= contribucion; // Reducimos lo que ya se contó
+                
+                // Si el jugador contribuyó y sigue en la mano, es elegible para este bote
+                if (contribucion > 0 && jugadoresEnMano.some(j => j.id === p.id)) {
+                    eligiblePlayers.push(p);
+                }
+            });
+
+            if (potAmount > 0) {
+                pots.push({
+                    amount: potAmount,
+                    eligiblePlayers: eligiblePlayers
+                });
+            }
+            
+            // Eliminamos al jugador que ya ha definido un nivel de bote
+            jugadoresOrdenados.shift();
+        }
+
+        // --- Repartir los botes calculados ---
+        let messages = [];
+        pots.forEach((pot, i) => {
+            if (pot.amount <= 0) return;
+
+            let ganadoresDelPozo = [];
+            let mejorMano = { rank: -1, value: -1 };
+
+            pot.eligiblePlayers.forEach(player => {
+                if (player.evaluacion.rank > mejorMano.rank || (player.evaluacion.rank === mejorMano.rank && player.evaluacion.value > mejorMano.value)) {
+                    mejorMano = player.evaluacion;
+                    ganadoresDelPozo = [player];
+                } else if (player.evaluacion.rank === mejorMano.rank && player.evaluacion.value === mejorMano.value) {
+                    ganadoresDelPozo.push(player);
+                }
+            });
+
+            if (ganadoresDelPozo.length > 0) {
+                const ganancia = Math.floor(pot.amount / ganadoresDelPozo.length);
+                const resto = pot.amount % ganadoresDelPozo.length; // Fichas sobrantes
+
+                ganadoresDelPozo.forEach((g, idx) => {
+                    const playerState = gameState.players.find(p => p.id === g.id);
+                    playerState.chips += ganancia;
+                    if (idx === 0 && resto > 0) playerState.chips += resto; // Dar el resto al primer ganador
+                });
+
+                const potName = pots.length > 1 ? ` (Pozo ${i + 1})` : '';
+                const winnersText = ganadoresDelPozo.map(g => g.name).join(', ');
+                const message = `${winnersText} gana ${pot.amount}${potName} con ${mejorMano.handName}`;
+                messages.push(message);
+                addActionLog(`🏆 ${message}`, 'hand-result');
+            }
+        });
+        
+        setMessage(messages.join(' | '));
+    }
+
+    // Limpieza y preparación para la siguiente mano
+    actualizarUI(true); // true para mostrar las cartas de todos
+    document.querySelectorAll('.player-area').forEach(el => el.classList.remove('active', 'all-in'));
+    document.querySelectorAll('.turn-indicator').forEach(indicator => {
+        indicator.classList.remove('show');
+    });
+    setTimeout(iniciarMano, 6000); // Aumentar tiempo para leer resultados
+}
+
+// --- MÓDULO 5: LÓGICA DE IA (Sin cambios) ---
+function decidirMovimientoIA(player) {
+    const [f, p] = calcularFuerzaYPotencial(player);
+    const mP = calcularModificadorPosicion(player);
+    const mA = calcularModificadorAgresividad();
+    const [mPO, jP] = calcularModificadorPotOdds(player, p);
+    const PDF = f + p + mP + mA + mPO;
+    return mapearPDFAAccion(player, PDF, jP);
+}
+function calcularFuerzaYPotencial(player) {
+    let f=0, p=0;
+    const mano = [...player.hand, ...gameState.communityCards];
+    if (gameState.round === 'pre-flop') {
+        const [c1, c2] = player.hand;
+        const v1 = VALOR_MAP[c1.valor], v2 = VALOR_MAP[c2.valor];
+        if (v1===v2) f+=20+v1*4;
+        if (v1>9) f+=v1-9;
+        if (v2>9) f+=v2-9;
+        if (c1.palo===c2.palo) f+=5;
+        if (Math.abs(v1-v2)===1) f+=5;
+    } else {
+        const e = evaluarMano(mano);
+        const rankMap=[0,15,30,45,60,65,80,95,100,120];
+        f=rankMap[e.rank];
+    }
+    return [f, p];
+}
+function calcularModificadorPosicion(player) {
+    const pos = player.id, len = gameState.players.length, rel = (pos - gameState.dealerIndex + len) % len;
+    if(rel<=2)return -10;
+    if(rel>=len-2)return 10;
+    return 0;
+}
+function calcularModificadorAgresividad() { return 0; }
+function calcularModificadorPotOdds() { return [0, false]; }
+function mapearPDFAAccion(player, pdf, justificacionPago) {
+    let u = { fold: 15, call: 35, bet: 60, raise: 85 };
+    if (player.personality === 'aggressive') u = { fold: 10, call: 25, bet: 45, raise: 65 };
+    else if (player.personality === 'conservative') u = { fold: 25, call: 45, bet: 75, raise: 95 };
+
+    const aPagar = gameState.currentBet - player.bet;
+    const puedePasar = aPagar === 0;
+    const raiseAmount = Math.max(gameState.currentBet * 2, gameState.bigBlind);
+    const betAmount = Math.max(gameState.bigBlind, Math.floor((gameState.pot + gameState.players.reduce((a,p)=>a+p.bet,0)) * 0.6));
+
+    if(pdf<u.fold&&!puedePasar)return {action:'fold'};
+    if(pdf<u.call){
+        if(puedePasar)return {action:'check'};
+        if(aPagar >= player.chips) return {action:'call'};
+        if(justificacionPago||aPagar<=player.chips*0.3)return {action:'call'};
+        return {action:'fold'};
+    }
+    if(pdf<u.bet){
+        if(puedePasar)return {action:'bet',amount:betAmount};
+        return {action:'call'};
+    }
+    if(pdf<u.raise){
+        if(puedePasar)return {action:'bet',amount:betAmount*1.5};
+        return {action:'raise',amount:raiseAmount};
+    }
+    const strongRaise = raiseAmount*1.5;
+    if(puedePasar)return {action:'bet',amount:betAmount*2};
+    return {action:'raise',amount:strongRaise};
+}
+
+// --- MÓDULO 6: UI Y CONTROLES ---
+const UIElements = { pot: document.getElementById('pot-container'), communityCards: document.getElementById('community-cards-container'), btnFold: document.getElementById('btn-fold'), btnCheck: document.getElementById('btn-check'), btnCall: document.getElementById('btn-call'), btnBet: document.getElementById('btn-bet'), btnNewTournament: document.getElementById('btn-new-tournament'), betSlider: document.getElementById('bet-amount-slider'), betValue: document.getElementById('bet-amount-value') };
+function crearElementoCarta(carta, esOculta = false) {
+    const div = document.createElement('div');
+    if (esOculta) {
+        div.className = 'card hidden';
+    } else {
+        const color = (['♥', '♦'].includes(carta.palo)) ? 'red' : 'black';
+        div.className = `card ${color}`;
+        div.innerHTML = `<span>${carta.valor}${carta.palo}</span><span>${carta.valor}${carta.palo}</span>`;
+    }
+    return div;
+}
+function actualizarUI(mostrarTodo = false) {
+    const totalPot = gameState.pot + gameState.players.reduce((sum, p) => sum + p.bet, 0);
+    UIElements.pot.innerHTML = `Pozo Total: ${totalPot}`;
+    gameState.players.forEach(player => {
+        document.getElementById(`chips-${player.id}`).textContent = player.chips;
+        document.getElementById(`bet-${player.id}`).textContent = player.bet;
+        const handContainer = document.getElementById(`hand-${player.id}`);
+        handContainer.innerHTML = '';
+        if(player.hand.length > 0) player.hand.forEach(card => {
+            handContainer.appendChild(crearElementoCarta(card, player.isAI && !mostrarTodo));
+        });
+        const statusEl = document.getElementById(`status-${player.id}`);
+        if (!player.inHand) statusEl.textContent = "Fuera";
+        else if (mostrarTodo && player.evaluacion) statusEl.textContent = player.evaluacion.handName;
+        else if (statusEl.textContent.toLowerCase().includes('retirado') === false) statusEl.textContent = '';
+
+        const playerAreaEl = document.getElementById(`player-${player.id}-area`);
+
+        // Limpiar clases anteriores relacionadas con el estado de la mano
+        playerAreaEl.classList.remove('folded', 'eliminated');
+
+        // Aplicar clase folded si el jugador no está en la mano actual
+        if (!player.inHand) {
+            if (player.chips <= 0) {
+                playerAreaEl.classList.add('eliminated'); // Completamente fuera del torneo
+            } else {
+                playerAreaEl.classList.add('folded'); // Solo fuera de esta mano
+            }
+        }
+    });
+    UIElements.communityCards.innerHTML = '';
+    gameState.communityCards.forEach(card => UIElements.communityCards.appendChild(crearElementoCarta(card)));
+}
+function habilitarControles(player) {
+    deshabilitarControles();
+    const aIgualar = gameState.currentBet - player.bet;
+    UIElements.btnFold.disabled = false;
+    UIElements.btnCheck.disabled = aIgualar > 0;
+    const callText = aIgualar >= player.chips ? `All-in (${player.chips})` : `Igualar (${aIgualar})`;
+    UIElements.btnCall.disabled = aIgualar === 0 && gameState.currentBet > 0;
+    UIElements.btnCall.textContent = aIgualar > 0 ? callText : 'Igualar';
+    UIElements.btnBet.disabled = false;
+    const minRaise = gameState.currentBet > 0 ? gameState.currentBet * 2 : gameState.bigBlind;
+    UIElements.betSlider.min = Math.min(minRaise, player.chips + player.bet);
+    UIElements.betSlider.max = player.chips + player.bet;
+    UIElements.betSlider.value = UIElements.betSlider.min;
+    UIElements.betValue.textContent = UIElements.betSlider.value;
+    actualizarTextoBotonBet(player);
+}
+function actualizarTextoBotonBet(player) {
+    const currentValue = parseInt(UIElements.betSlider.value);
+    const maxValue = parseInt(UIElements.betSlider.max);
+    const isAllIn = currentValue >= maxValue;
+
+    if (isAllIn) {
+        UIElements.btnBet.textContent = 'All-in';
+    } else {
+        UIElements.btnBet.textContent = gameState.currentBet > 0 ? 'Subir a' : 'Apostar';
+    }
+}
+
+function deshabilitarControles() {
+    UIElements.btnFold.disabled = true;
+    UIElements.btnCheck.disabled = true;
+    UIElements.btnCall.disabled = true;
+    UIElements.btnBet.disabled = true;
+}
+function setMessage(msg) { 
+    // Los mensajes ahora van al log de acciones
+    if (msg && msg.trim()) {
+        addActionLog(msg, 'game-info');
+    }
+}
+
+// --- MÓDULO 7: LOGGING Y ANIMACIONES ---
+function addActionLog(message, type = 'general', playerName = '') {
+    const logContent = document.getElementById('action-log-content');
+    const logEntryDiv = document.createElement('div');
+    logEntryDiv.className = `log-entry ${type}`;
+    logEntryDiv.innerHTML = `${playerName ? `<strong>${playerName}:</strong> ` : ''}${message}`;
+    logContent.appendChild(logEntryDiv);
+    logContent.scrollTop = logContent.scrollHeight;
+}
+function animateChips(playerId) {
+    const playerArea = document.getElementById(`player-${playerId}-area`);
+    const chipContainer = document.getElementById('chip-animation-container');
+    const potContainer = document.getElementById('pot-container');
+    if (!playerArea || !chipContainer || !potContainer) return;
+
+    const playerRect = playerArea.getBoundingClientRect();
+    const potRect = potContainer.getBoundingClientRect();
+    const containerRect = chipContainer.getBoundingClientRect();
+
+    const startX = playerRect.left + playerRect.width / 2 - containerRect.left;
+    const startY = playerRect.top + playerRect.height / 2 - containerRect.top;
+    const endX = potRect.left + potRect.width / 2 - containerRect.left;
+    const endY = potRect.top + potRect.height / 2 - containerRect.top;
+
+    for (let i = 0; i < 3; i++) {
+        setTimeout(() => {
+            const chip = document.createElement('div');
+            chip.className = 'animated-chip';
+            const randomOffsetX = (Math.random() - 0.5) * 30;
+            const randomOffsetY = (Math.random() - 0.5) * 30;
+            chip.style.left = `${startX + randomOffsetX}px`;
+            chip.style.top = `${startY + randomOffsetY}px`;
+            chip.style.transform = `translate(${endX - startX}px, ${endY - startY}px) scale(0.5)`;
+            chipContainer.appendChild(chip);
+            setTimeout(() => { if (chip.parentNode) chip.parentNode.removeChild(chip); }, 700);
+        }, i * 50);
+    }
+}
+
+// --- Event Listeners y Arranque ---
+UIElements.btnFold.addEventListener('click', () => { deshabilitarControles(); realizarAccion(1, 'fold'); });
+UIElements.btnCheck.addEventListener('click', () => { deshabilitarControles(); realizarAccion(1, 'check'); });
+UIElements.btnCall.addEventListener('click', () => { deshabilitarControles(); realizarAccion(1, 'call'); });
+UIElements.btnBet.addEventListener('click', () => {
+    deshabilitarControles();
+    let amount, action;
+
+    if (UIElements.btnBet.textContent === 'All-in') {
+        // Cuando es All-in, usar el máximo valor posible (todas las fichas)
+        amount = gameState.players[1].chips + gameState.players[1].bet;
+        action = gameState.currentBet > 0 ? 'raise' : 'bet';
+    } else {
+        // Comportamiento normal
+        amount = parseInt(UIElements.betSlider.value);
+        action = gameState.currentBet > 0 ? 'raise' : 'bet';
+    }
+
+    realizarAccion(1, action, amount);
+});
+UIElements.betSlider.addEventListener('input', () => {
+    UIElements.betValue.textContent = UIElements.betSlider.value;
+    actualizarTextoBotonBet(gameState.players[1]); // Pasar el jugador actual (usuario)
+});
+UIElements.btnNewTournament.addEventListener('click', inicializarTorneo);
+document.getElementById('btn-back-to-index').addEventListener('click', () => { window.location.href = '/'; });
+
+inicializarTorneo();
+</script>
+</body>
+</html>

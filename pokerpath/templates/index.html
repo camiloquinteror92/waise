@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waise </title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Progress styles */
+        .path-step {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            position: relative;
+        }
+        .path-step-active { background-color: #2563eb; }
+        .path-step-completed { background-color: #16a34a; }
+        .path-line {
+            width: 100%;
+            height: 4px;
+            background-color: #d1d5db;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translateY(-50%);
+            z-index: -1;
+        }
+
+        /* Poker table styles */
+        .poker-table {
+            width: 600px;
+            height: 400px;
+            background: linear-gradient(135deg, #0f5132 0%, #198754 100%);
+            border-radius: 200px;
+            border: 8px solid #8B4513;
+            position: relative;
+            margin: 0 auto;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.3);
+        }
+
+        .poker-seat {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #343a40;
+            border: 3px solid #6c757d;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        /* Posiciones específicas de los asientos (mesa 6-max) */
+        .seat-1 { top: 20px; left: 260px; } /* UTG */
+        .seat-2 { top: 80px; right: 20px; } /* MP */
+        .seat-3 { bottom: 20px; right: 80px; } /* CO */
+        .seat-4 { bottom: 20px; left: 260px; } /* BTN */
+        .seat-5 { bottom: 20px; left: 80px; } /* SB */
+        .seat-6 { top: 80px; left: 20px; } /* BB */
+
+        .hero-seat {
+            background: linear-gradient(135deg, #1e40af, #3b82f6);
+            border-color: #60a5fa;
+            animation: pulse 2s infinite;
+        }
+
+        .active-seat {
+            border-color: #ffc107;
+            background: linear-gradient(135deg, #dc3545, #fd7e14);
+        }
+
+        .empty-seat {
+            opacity: 0.3;
+            background: #495057;
+        }
+
+        /* Cartas */
+        .playing-card {
+            width: 35px;
+            height: 50px;
+            border-radius: 4px;
+            background: white;
+            border: 1px solid #333;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 11px;
+            margin: 1px;
+            box-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .card-red { color: #dc3545; }
+        .card-black { color: #000; }
+        .card-back {
+            background: linear-gradient(135deg, #1e40af, #3b82f6);
+            color: white;
+        }
+
+        /* Board cards (community cards) */
+        .board-cards {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            gap: 5px;
+        }
+
+        .board-card {
+            width: 45px;
+            height: 65px;
+        }
+
+        /* Pot y información */
+        .pot-info {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        /* Botones de acción */
+        .action-buttons {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            background: rgba(255,255,255,0.98);
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.2);
+            z-index: 1000;
+        }
+
+        /* Asegurar espacio para los botones */
+        .main-content {
+            padding-bottom: 120px;
+        }
+
+        /* Mejorar el historial */
+        .history-container {
+            max-height: 600px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .history-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .history-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .history-container::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #3b82f6, #1e40af);
+            border-radius: 10px;
+        }
+
+        .history-container::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        }
+
+        .action-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 80px;
+        }
+
+        .btn-fold {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: white;
+        }
+
+        .btn-call {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+        }
+
+        .btn-raise {
+            background: linear-gradient(135deg, #fd7e14, #dc3545);
+            color: white;
+        }
+
+        .btn-check {
+            background: linear-gradient(135deg, #6f42c1, #e83e8c);
+            color: white;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Slider para el raise amount */
+        .raise-slider {
+            width: 200px;
+            margin: 10px 0;
+        }
+
+        /* Animation */
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+
+        /* AI Coach Loader Styles */
+        .ai-loader-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            backdrop-filter: blur(8px);
+        }
+
+        .ai-loader-container {
+            background: linear-gradient(135deg, #1e40af 0%, #7c3aed 50%, #dc2626 100%);
+            border-radius: 25px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            color: white;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ai-loader-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .ai-coach-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            margin: 0 auto 20px;
+            position: relative;
+            animation: bounce 1.5s ease-in-out infinite;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-15px); }
+            60% { transform: translateY(-8px); }
+        }
+
+        .loader-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .coach-message {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            opacity: 0;
+            animation: fadeInMessage 0.5s ease-in forwards;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-style: italic;
+        }
+
+        @keyframes fadeInMessage {
+            to { opacity: 1; }
+        }
+
+        .loading-dots {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .loading-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.7);
+            animation: loadingDots 1.4s infinite both;
+        }
+
+        .loading-dot:nth-child(1) { animation-delay: 0s; }
+        .loading-dot:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes loadingDots {
+            0%, 80%, 100% {
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            40% {
+                transform: scale(1.2);
+                opacity: 1;
+            }
+        }
+
+        .poker-cards-animation {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .animated-card {
+            width: 30px;
+            height: 42px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #333;
+            font-size: 10px;
+            animation: cardFlip 2s ease-in-out infinite;
+        }
+
+        .animated-card:nth-child(1) { animation-delay: 0s; }
+        .animated-card:nth-child(2) { animation-delay: 0.3s; }
+        .animated-card:nth-child(3) { animation-delay: 0.6s; }
+
+        @keyframes cardFlip {
+            0%, 100% { transform: rotateY(0deg); }
+            50% { transform: rotateY(180deg); }
+        }
+
+        /* Progress bar */
+        .ai-progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+
+        .ai-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ff8c00, #ffd700);
+            border-radius: 3px;
+            width: 0%;
+            animation: progressFill 3s ease-in-out infinite;
+        }
+
+        @keyframes progressFill {
+            0% { width: 0%; }
+            50% { width: 70%; }
+            100% { width: 100%; }
+        }
+
+        /* Mobile First Responsive Design */
+        @media (max-width: 640px) {
+            /* Container adjustments */
+            .container {
+                padding: 12px !important;
+            }
+            
+            /* Header responsive */
+            .header h1 {
+                font-size: 2rem !important;
+            }
+            
+            /* Poker table mobile */
+            .poker-table {
+                width: 300px;
+                height: 200px;
+                margin: 0 auto;
+            }
+            
+            .poker-seat {
+                width: 50px;
+                height: 50px;
+                font-size: 9px;
+            }
+            
+            .playing-card {
+                width: 20px;
+                height: 30px;
+                font-size: 8px;
+            }
+            
+            .board-card {
+                width: 30px;
+                height: 42px;
+            }
+            
+            /* Seat positioning adjustments for mobile */
+            .seat-1 { top: 10px; left: 125px; }
+            .seat-2 { top: 50px; right: 10px; }
+            .seat-3 { bottom: 10px; right: 50px; }
+            .seat-4 { bottom: 10px; left: 125px; }
+            .seat-5 { bottom: 10px; left: 50px; }
+            .seat-6 { top: 50px; left: 10px; }
+            
+            /* Action buttons mobile */
+            .action-buttons {
+                position: fixed;
+                bottom: 10px;
+                left: 8px;
+                right: 8px;
+                transform: none;
+                flex-direction: column;
+                gap: 8px;
+                padding: 12px;
+                border-radius: 12px;
+                max-width: none;
+            }
+            
+            .action-btn {
+                width: 100%;
+                padding: 12px;
+                font-size: 0.9rem;
+                min-width: auto;
+            }
+            
+            /* Raise controls mobile */
+            #raise-controls {
+                width: 100%;
+                margin-top: 10px;
+            }
+            
+            .raise-slider {
+                width: 100%;
+            }
+            
+            /* Content padding */
+            .main-content {
+                padding-bottom: 200px !important;
+            }
+            
+            /* AI Loader mobile */
+            .ai-loader-container {
+                padding: 20px;
+                margin: 10px;
+                width: calc(100% - 20px);
+            }
+            
+            .loader-title {
+                font-size: 1.3rem;
+            }
+            
+            .coach-message {
+                font-size: 0.95rem;
+            }
+            
+            /* History mobile optimizations */
+            .history-container {
+                max-height: 300px;
+                padding-right: 5px;
+            }
+            
+            /* Grid adjustments mobile */
+            .grid-cols-2 {
+                grid-template-columns: 1fr !important;
+                gap: 12px;
+            }
+            
+            /* Path steps mobile */
+            .path-step {
+                width: 35px;
+                height: 35px;
+                font-size: 14px;
+            }
+        }
+
+        @media (min-width: 641px) and (max-width: 768px) {
+            /* Tablet styles */
+            .poker-table {
+                width: 400px;
+                height: 280px;
+            }
+            
+            .poker-seat {
+                width: 65px;
+                height: 65px;
+                font-size: 11px;
+            }
+            
+            .playing-card {
+                width: 28px;
+                height: 38px;
+                font-size: 10px;
+            }
+            
+            .board-card {
+                width: 38px;
+                height: 52px;
+            }
+            
+            .action-buttons {
+                bottom: 15px;
+                left: 15px;
+                right: 15px;
+                transform: none;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 10px;
+                padding: 15px;
+            }
+            
+            .action-btn {
+                padding: 11px 18px;
+                font-size: 0.95rem;
+                min-width: 80px;
+            }
+            
+            .main-content {
+                padding-bottom: 150px !important;
+            }
+        }
+
+        @media (min-width: 769px) and (max-width: 1024px) {
+            /* Desktop/Laptop small */
+            .poker-table {
+                width: 500px;
+                height: 350px;
+            }
+            
+            .action-buttons {
+                bottom: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                flex-wrap: nowrap;
+                gap: 12px;
+                padding: 15px;
+            }
+            
+            .main-content {
+                padding-bottom: 120px !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+    <div class="container mx-auto p-4 md:p-8 max-w-4xl main-content">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900">Waise <span class="text-blue-600">AI Coach</span></h1>
+            <p class="text-gray-600 mt-2 text-sm md:text-base">Your infinite learning path to mastering poker.</p>
+        </header>
+
+        {% if not player %}
+        <!-- Welcome screen for new players -->
+        <div class="bg-white p-6 md:p-8 rounded-xl shadow-lg text-center">
+            <h2 class="text-xl md:text-2xl font-bold mb-4">Welcome!</h2>
+            <p class="mb-6 text-sm md:text-base">Create your profile to start your learning path.</p>
+            <form action="{{ url_for('main.index') }}" method="POST">
+                <input type="text" name="username" placeholder="Enter your username" class="w-full max-w-sm px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm md:text-base" required>
+                <button type="submit" class="mt-4 bg-blue-600 text-white font-bold py-2 px-4 md:px-6 rounded-lg hover:bg-blue-700 transition-colors duration-300 text-sm md:text-base">Start Playing</button>
+            </form>
+        </div>
+        {% else %}
+        <!-- Main game interface -->
+        <div class="bg-white p-4 md:p-6 lg:p-8 rounded-xl shadow-lg">
+            <!-- Header Section - Mobile First Design -->
+            <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center mb-6 gap-4">
+                <h2 class="text-lg md:text-xl lg:text-2xl font-semibold text-center lg:text-left">Hello, <span class="text-blue-600">{{ player.username }}</span>!</h2>
+                
+                <!-- Navigation Buttons - Responsive Layout -->
+                <div class="flex flex-col sm:flex-row flex-wrap justify-center lg:justify-end items-center gap-2 sm:gap-3">
+                    <!-- Action buttons row -->
+                    <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                        <a href="{{ url_for('static', filename='poker_simulator.html') }}" class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-2 px-2 sm:px-3 md:px-4 rounded-lg transition-colors duration-300 text-xs sm:text-sm md:text-base text-center whitespace-nowrap">🎯 Simulator</a>
+                        <a href="{{ url_for('main.player_stats', player_id=player.id) }}" class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-2 sm:px-3 md:px-4 rounded-lg transition-colors duration-300 text-xs sm:text-sm md:text-base text-center whitespace-nowrap">📊 Stats</a>
+                        <a href="{{ url_for('main.logout') }}" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-2 sm:px-3 md:px-4 rounded-lg transition-colors duration-300 text-xs sm:text-sm md:text-base text-center whitespace-nowrap">🚪 Logout</a>
+                    </div>
+                    
+                    <!-- Current step indicator -->
+                    <div class="text-sm sm:text-base lg:text-lg font-bold bg-blue-50 text-blue-800 px-2 sm:px-3 py-2 rounded-lg border-2 border-blue-200 text-center w-full sm:w-auto">
+                        Current step: {{ player.current_step }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visualization of the Path -->
+            <div class="flex items-center justify-center space-x-4 md:space-x-8 lg:space-x-16 my-6 md:my-8 relative overflow-x-auto pb-2">
+                {% if player.current_step > 1 %}
+                <div class="path-step path-step-completed">
+                    <div class="path-line"></div>
+                    {{ player.current_step - 1 }}
+                </div>
+                {% endif %}
+                <div class="path-step path-step-active">
+                    <div class="path-line"></div>
+                    {{ player.current_step }}
+                </div>
+                <div class="path-step bg-gray-300">
+                    {{ player.current_step + 1 }}
+                </div>
+            </div>
+            
+            <!-- Interactive Poker Table -->
+            <div class="mb-8">
+                <h3 class="text-lg md:text-xl font-bold mb-4 text-center">Drill #{{ current_drill.step_number }}</h3>
+                
+                <!-- Scenario Information -->
+                <div class="bg-blue-50 border border-blue-200 p-3 md:p-4 rounded-lg mb-4">
+                    <h4 class="font-bold text-blue-800 mb-2 text-sm md:text-base">Situation:</h4>
+                    <p class="text-blue-700 text-sm md:text-base">{{ current_drill.scenario }}</p>
+                    <p class="text-xs md:text-sm text-blue-600 mt-2"><em><strong>💡 Tip:</strong> {{ current_drill.guideline }}</em></p>
+                </div>
+
+                <!-- Poker Table Container -->
+                <div class="flex justify-center mb-6 overflow-x-auto">
+                    <div class="poker-table">
+                        <!-- Pot Information -->
+                        <div class="pot-info">
+                            Pot: ${{ current_drill.pot_size or 42 }}
+                        </div>
+
+                        <!-- Board Cards (Community Cards) -->
+                        <div class="board-cards">
+                            {% if current_drill.board_cards %}
+                                {% for card in current_drill.board_cards %}
+                                <div class="playing-card board-card {{ 'card-red' if card.suit in ['hearts', 'diamonds'] else 'card-black' }}">
+                                    {{ card.display }}
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <!-- Pre-flop - no community cards yet -->
+                                <div class="playing-card board-card card-back">🂠</div>
+                                <div class="playing-card board-card card-back">🂠</div>
+                                <div class="playing-card board-card card-back">🂠</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Player Seats -->
+                        {% for i in range(1, 7) %}
+                        <div class="poker-seat seat-{{ i }} {% if i == 4 %}hero-seat{% elif current_drill.seats and current_drill.seats[i-1] %}{% if current_drill.seats[i-1].is_active %}active-seat{% endif %}{% else %}empty-seat{% endif %}">
+                            {% if i == 4 %}
+                                <!-- Hero (You) -->
+                                <div class="text-xs">YOU</div>
+                                <div class="text-xs">${{ current_drill.hero_stack or 200 }}</div>
+                                {% if current_drill.hero_cards %}
+                                <div class="flex mt-1">
+                                    {% for card in current_drill.hero_cards %}
+                                    <div class="playing-card {{ 'card-red' if card.suit in ['hearts', 'diamonds'] else 'card-black' }}">
+                                        {{ card.display }}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            {% elif current_drill.seats and current_drill.seats[i-1] %}
+                                <div class="text-xs">{{ current_drill.seats[i-1].position }}</div>
+                                <div class="text-xs">${{ current_drill.seats[i-1].stack }}</div>
+                                {% if current_drill.seats[i-1].cards_visible %}
+                                <div class="flex mt-1">
+                                    <div class="playing-card card-back">🂠</div>
+                                    <div class="playing-card card-back">🂠</div>
+                                </div>
+                                {% endif %}
+                            {% else %}
+                                <div class="text-xs">EMPTY</div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Game Information -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4 mb-6">
+                    <div class="bg-white p-3 rounded-lg border">
+                        <div class="text-sm font-semibold text-gray-700">Blinds</div>
+                        <div class="text-base md:text-lg font-bold">${{ current_drill.small_blind or 1 }}/${{ current_drill.big_blind or 2 }}</div>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border">
+                        <div class="text-sm font-semibold text-gray-700">Your Stack</div>
+                        <div class="text-base md:text-lg font-bold text-blue-600">${{ current_drill.hero_stack or 200 }}</div>
+                    </div>
+                </div>
+
+                {% if last_attempt and last_attempt.drill_id == current_drill.id %}
+                <!-- Show feedback if already answered -->
+                {% if last_attempt.effectiveness_percentage >= 75 %}
+                    <!-- Excellent play - Dark green -->
+                    <div class="border-l-4 border-green-600 bg-green-50 p-3 md:p-4 rounded-r-lg mb-6">
+                        <h4 class="font-bold text-green-800 text-sm md:text-base">🏆 Your play: ({{ last_attempt.effectiveness_percentage|round(1) }}% effectiveness)</h4>
+                        <p class="text-gray-700 mb-3 text-sm md:text-base">"{{ last_attempt.player_action }}"</p>
+                        <h4 class="font-bold text-green-800 text-sm md:text-base">AI Analysis:</h4>
+                        <p class="text-gray-700 text-sm md:text-base">{{ last_attempt.ai_feedback }}</p>
+                        {% if last_attempt.hand_strength %}
+                            <p class="text-xs md:text-sm text-green-600 mt-2"><em>Hand strength: {{ last_attempt.hand_strength|round(1) }}%</em></p>
+                        {% endif %}
+                    </div>
+                {% elif last_attempt.effectiveness_percentage >= 60 %}
+                    <!-- Good play - Green -->
+                    <div class="border-l-4 border-green-500 bg-green-50 p-3 md:p-4 rounded-r-lg mb-6">
+                        <h4 class="font-bold text-green-800 text-sm md:text-base">✅ Your play: ({{ last_attempt.effectiveness_percentage|round(1) }}% effectiveness)</h4>
+                        <p class="text-gray-700 mb-3 text-sm md:text-base">"{{ last_attempt.player_action }}"</p>
+                        <h4 class="font-bold text-green-800 text-sm md:text-base">AI Analysis:</h4>
+                        <p class="text-gray-700 text-sm md:text-base">{{ last_attempt.ai_feedback }}</p>
+                        {% if last_attempt.hand_strength %}
+                            <p class="text-xs md:text-sm text-green-600 mt-2"><em>Hand strength: {{ last_attempt.hand_strength|round(1) }}%</em></p>
+                        {% endif %}
+                    </div>
+                {% elif last_attempt.effectiveness_percentage >= 40 %}
+                    <!-- Marginal play - Yellow -->
+                    <div class="border-l-4 border-yellow-500 bg-yellow-50 p-3 md:p-4 rounded-r-lg mb-6">
+                        <h4 class="font-bold text-yellow-800 text-sm md:text-base">⚠️ Your play: ({{ last_attempt.effectiveness_percentage|round(1) }}% effectiveness)</h4>
+                        <p class="text-gray-700 mb-3 text-sm md:text-base">"{{ last_attempt.player_action }}"</p>
+                        <h4 class="font-bold text-yellow-800 text-sm md:text-base">AI Analysis:</h4>
+                        <p class="text-gray-700 text-sm md:text-base">{{ last_attempt.ai_feedback }}</p>
+                        {% if last_attempt.hand_strength %}
+                            <p class="text-xs md:text-sm text-yellow-600 mt-2"><em>Hand strength: {{ last_attempt.hand_strength|round(1) }}%</em></p>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <!-- Bad play - Red -->
+                    <div class="border-l-4 border-red-500 bg-red-50 p-3 md:p-4 rounded-r-lg mb-6">
+                        <h4 class="font-bold text-red-800 text-sm md:text-base">❌ Your play: ({{ last_attempt.effectiveness_percentage|round(1) }}% effectiveness)</h4>
+                        <p class="text-gray-700 mb-3 text-sm md:text-base">"{{ last_attempt.player_action }}"</p>
+                        <h4 class="font-bold text-red-800 text-sm md:text-base">AI Analysis:</h4>
+                        <p class="text-gray-700 text-sm md:text-base">{{ last_attempt.ai_feedback }}</p>
+                        {% if last_attempt.hand_strength %}
+                            <p class="text-xs md:text-sm text-red-600 mt-2"><em>Hand strength: {{ last_attempt.hand_strength|round(1) }}%</em></p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+                <form id="next-drill-form" action="{{ url_for('main.next_drill', player_id=player.id) }}" method="POST">
+                    {% if last_attempt.effectiveness_percentage >= 75 %}
+                        <button type="submit" class="w-full bg-green-700 text-white font-bold py-3 px-4 md:px-6 rounded-lg hover:bg-green-800 transition-colors duration-300 text-sm md:text-base">
+                            🏆 Excellent play! Go to Next Drill &rarr;
+                        </button>
+                    {% elif last_attempt.effectiveness_percentage >= 60 %}
+                        <button type="submit" class="w-full bg-green-600 text-white font-bold py-3 px-4 md:px-6 rounded-lg hover:bg-green-700 transition-colors duration-300 text-sm md:text-base">
+                            ✅ Well played! Go to Next Drill &rarr;
+                        </button>
+                    {% elif last_attempt.effectiveness_percentage >= 40 %}
+                        <button type="submit" class="w-full bg-yellow-600 text-white font-bold py-3 px-4 md:px-6 rounded-lg hover:bg-yellow-700 transition-colors duration-300 text-sm md:text-base">
+                            ⚠️ Marginal play. Go to Next Drill &rarr;
+                        </button>
+                    {% else %}
+                        <button type="submit" class="w-full bg-red-600 text-white font-bold py-3 px-4 md:px-6 rounded-lg hover:bg-red-700 transition-colors duration-300 text-sm md:text-base">
+                            💪 Keep improving! Go to Next Drill &rarr;
+                        </button>
+                    {% endif %}
+                </form>
+                {% else %}
+                <!-- Interactive Action Buttons -->
+                <div class="action-buttons">
+                    <form id="poker-action-form" action="{{ url_for('main.submit_action', player_id=player.id, drill_id=current_drill.id) }}" method="POST">
+                        <input type="hidden" name="player_action" id="selected_action" value="">
+                        <input type="hidden" name="start_time" id="start_time" value="">
+                        
+                        <button type="button" class="action-btn btn-fold" onclick="submitAction('FOLD')">
+                            Fold
+                        </button>
+                        
+                        {% if current_drill.can_check %}
+                        <button type="button" class="action-btn btn-check" onclick="submitAction('CHECK')">
+                            Check
+                        </button>
+                        {% endif %}
+                        
+                        {% if current_drill.call_amount and current_drill.call_amount > 0 %}
+                        <button type="button" class="action-btn btn-call" onclick="submitAction('CALL', {{ current_drill.call_amount }})">
+                            Call ${{ current_drill.call_amount }}
+                        </button>
+                        {% endif %}
+                        
+                        <button type="button" class="action-btn btn-raise" onclick="showRaiseOptions()">
+                            {% if current_drill.call_amount and current_drill.call_amount > 0 %}Raise{% else %}Bet{% endif %}
+                        </button>
+                        
+                        <!-- Raise Amount Controls (hidden by default) -->
+                        <div id="raise-controls" style="display: none; margin-top: 10px;">
+                            <input type="range" class="raise-slider" id="raise-amount" 
+                                   min="{{ current_drill.min_raise or (current_drill.big_blind * 2) or 4 }}" 
+                                   max="{{ current_drill.hero_stack or 200 }}" 
+                                   value="{{ (current_drill.min_raise or (current_drill.big_blind * 2) or 4) * 2 }}" 
+                                   oninput="updateRaiseAmount(this.value)">
+                            <div class="text-center">
+                                <span id="raise-display">${{ (current_drill.min_raise or (current_drill.big_blind * 2) or 4) * 2 }}</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-2 mt-2">
+                                <button type="button" class="action-btn btn-raise" onclick="submitRaise()">
+                                    Confirm
+                                </button>
+                                <button type="button" class="action-btn" style="background: #6c757d;" onclick="hideRaiseOptions()">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Play History -->
+        <div class="mt-6 md:mt-8 bg-white p-4 md:p-6 lg:p-8 rounded-xl shadow-lg">
+            <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-4 md:mb-6">
+                <h3 class="text-lg md:text-xl lg:text-2xl font-bold mb-4 md:mb-0">📚 Your Drill History</h3>
+                
+                <!-- Filter Controls -->
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <form method="GET" class="flex flex-wrap gap-2">
+                        <!-- Preserve other parameters -->
+                        {% for key, value in request.args.items() %}
+                            {% if key != 'effectiveness' and key != 'page' %}
+                                <input type="hidden" name="{{ key }}" value="{{ value }}">
+                            {% endif %}
+                        {% endfor %}
+                        
+                        <select name="effectiveness" onchange="this.form.submit()" class="px-2 md:px-3 py-2 bg-gradient-to-r from-white to-gray-50 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200 shadow-sm hover:shadow-md font-medium text-gray-700 text-xs md:text-sm">
+                            <option value="">🎯 All results</option>
+                            <option value="excellent" {% if filter_effectiveness == 'excellent' %}selected{% endif %}>🏆 Excelente (75%+)</option>
+                            <option value="good" {% if filter_effectiveness == 'good' %}selected{% endif %}>✅ Buena (60-74%)</option>
+                            <option value="marginal" {% if filter_effectiveness == 'marginal' %}selected{% endif %}>⚠️ Marginal (40-59%)</option>
+                            <option value="poor" {% if filter_effectiveness == 'poor' %}selected{% endif %}>❌ Deficiente (<40%)</option>
+                        </select>
+                    </form>
+                    
+                    <!-- Quick Stats -->
+                    <div class="text-xs md:text-sm text-gray-600 self-center">
+                        {% if attempts_pagination.total %}
+                            Showing {{ attempts_pagination.per_page * (attempts_pagination.page - 1) + 1 }}-{{ attempts_pagination.per_page * (attempts_pagination.page - 1) + attempts|length }} of {{ attempts_pagination.total }} drills
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            {% if attempts %}
+                <!-- History Items -->
+                <div class="space-y-3 md:space-y-4 history-container" id="history-items">
+                {% set current_date = '' %}
+                {% for attempt in attempts %}
+                    {% set attempt_date = attempt.timestamp.strftime('%Y-%m-%d') %}
+                    
+                    <!-- Date Divider -->
+                    {% if attempt_date != current_date %}
+                        {% set current_date = attempt_date %}
+                        <div class="flex items-center my-3 md:my-4 sticky top-0 bg-gray-100 py-2 z-10">
+                            <div class="flex-grow border-t border-gray-400"></div>
+                            <div class="px-3 md:px-4 text-xs md:text-sm font-bold text-gray-700 bg-gradient-to-r from-blue-50 to-indigo-50 border border-gray-300 rounded-full shadow-sm">
+                                📅 {{ attempt.date_label }}
+                            </div>
+                            <div class="flex-grow border-t border-gray-400"></div>
+                        </div>
+                    {% endif %}
+                    
+                    <!-- History Item -->
+                    <div class="relative">
+                        {% if attempt.effectiveness_percentage >= 75 %}
+                            <!-- Excellent attempt -->
+                            <div class="bg-gradient-to-r from-green-50 to-green-100 p-2 md:p-3 rounded-xl border-l-4 border-green-600 hover:shadow-lg transition-all duration-200 hover:scale-[1.01]">
+                                <div class="flex justify-between items-center mb-2">
+                                    <div class="flex items-center gap-2 md:gap-3">
+                                        <div class="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 bg-green-600 rounded-full flex items-center justify-content">
+                                            <span class="text-white text-sm md:text-lg font-bold">🏆</span>
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-green-700 text-xs md:text-sm">Drill #{{ attempt.drill.step_number }}</p>
+                                            <p class="text-xs text-green-600">{{ attempt.timestamp.strftime('%H:%M') }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right flex items-center gap-2">
+                                        <div class="text-right">
+                                            <span class="inline-block px-2 md:px-3 py-1 bg-green-600 text-white text-xs font-bold rounded-full">
+                                                {{ attempt.effectiveness_percentage|round(1) }}%
+                                            </span>
+                                            {% if attempt.time_taken %}
+                                                <p class="text-xs text-green-600 mt-1">⏱️ {{ attempt.time_taken|round(1) }}s</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 gap-2 text-xs">
+                                    <div class="bg-white bg-opacity-70 p-2 rounded-lg">
+                                        <span class="font-medium text-green-800">Action:</span> <span class="font-bold text-gray-800">{{ attempt.player_action }}</span>
+                                    </div>
+                                    <div class="bg-white bg-opacity-50 p-2 rounded-lg">
+                                        <span class="font-medium text-green-800">IA:</span> {{ attempt.ai_feedback }}
+                                        {% if attempt.hand_strength %}
+                                            <span class="text-green-600 italic ml-2">(Hand strength: {{ attempt.hand_strength|round(1) }}%)</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% elif attempt.effectiveness_percentage >= 60 %}
+                            <!-- Good attempt -->
+                            <div class="bg-gradient-to-r from-green-50 to-green-100 p-2 md:p-3 rounded-xl border-l-4 border-green-500 hover:shadow-lg transition-all duration-200 hover:scale-[1.01]">
+                                <div class="flex justify-between items-center mb-2">
+                                    <div class="flex items-center gap-2 md:gap-3">
+                                        <div class="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 bg-green-500 rounded-full flex items-center justify-center">
+                                            <span class="text-white text-sm md:text-lg font-bold">✅</span>
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-green-700 text-xs md:text-sm">Drill #{{ attempt.drill.step_number }}</p>
+                                            <p class="text-xs text-green-600">{{ attempt.timestamp.strftime('%H:%M') }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right flex items-center gap-2">
+                                        <div class="text-right">
+                                            <span class="inline-block px-2 md:px-3 py-1 bg-green-500 text-white text-xs font-bold rounded-full">
+                                                {{ attempt.effectiveness_percentage|round(1) }}%
+                                            </span>
+                                            {% if attempt.time_taken %}
+                                                <p class="text-xs text-green-600 mt-1">⏱️ {{ attempt.time_taken|round(1) }}s</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 gap-2 text-xs">
+                                    <div class="bg-white bg-opacity-70 p-2 rounded-lg">
+                                        <span class="font-medium text-green-800">Action:</span> <span class="font-bold text-gray-800">{{ attempt.player_action }}</span>
+                                    </div>
+                                    <div class="bg-white bg-opacity-50 p-2 rounded-lg">
+                                        <span class="font-medium text-green-800">IA:</span> {{ attempt.ai_feedback }}
+                                        {% if attempt.hand_strength %}
+                                            <span class="text-green-600 italic ml-2">(Hand strength: {{ attempt.hand_strength|round(1) }}%)</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% elif attempt.effectiveness_percentage >= 40 %}
+                            <!-- Marginal attempt -->
+                            <div class="bg-gradient-to-r from-yellow-50 to-yellow-100 p-2 md:p-3 rounded-xl border-l-4 border-yellow-500 hover:shadow-lg transition-all duration-200 hover:scale-[1.01]">
+                                <div class="flex justify-between items-center mb-2">
+                                    <div class="flex items-center gap-2 md:gap-3">
+                                        <div class="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 bg-yellow-500 rounded-full flex items-center justify-center">
+                                            <span class="text-white text-sm md:text-lg font-bold">⚠️</span>
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-yellow-700 text-xs md:text-sm">Drill #{{ attempt.drill.step_number }}</p>
+                                            <p class="text-xs text-yellow-600">{{ attempt.timestamp.strftime('%H:%M') }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right flex items-center gap-2">
+                                        <div class="text-right">
+                                            <span class="inline-block px-2 md:px-3 py-1 bg-yellow-500 text-white text-xs font-bold rounded-full">
+                                                {{ attempt.effectiveness_percentage|round(1) }}%
+                                            </span>
+                                            {% if attempt.time_taken %}
+                                                <p class="text-xs text-yellow-600 mt-1">⏱️ {{ attempt.time_taken|round(1) }}s</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 gap-2 text-xs">
+                                    <div class="bg-white bg-opacity-70 p-2 rounded-lg">
+                                        <span class="font-medium text-yellow-800">Action:</span> <span class="font-bold text-gray-800">{{ attempt.player_action }}</span>
+                                    </div>
+                                    <div class="bg-white bg-opacity-50 p-2 rounded-lg">
+                                        <span class="font-medium text-yellow-800">IA:</span> {{ attempt.ai_feedback }}
+                                        {% if attempt.hand_strength %}
+                                            <span class="text-yellow-600 italic ml-2">(Hand strength: {{ attempt.hand_strength|round(1) }}%)</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% elif attempt.effectiveness_percentage %}
+                            <!-- Poor attempt -->
+                            <div class="bg-gradient-to-r from-red-50 to-red-100 p-2 md:p-3 rounded-xl border-l-4 border-red-500 hover:shadow-lg transition-all duration-200 hover:scale-[1.01]">
+                                <div class="flex justify-between items-center mb-2">
+                                    <div class="flex items-center gap-2 md:gap-3">
+                                        <div class="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 bg-red-500 rounded-full flex items-center justify-center">
+                                            <span class="text-white text-sm md:text-lg font-bold">❌</span>
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-red-700 text-xs md:text-sm">Drill #{{ attempt.drill.step_number }}</p>
+                                            <p class="text-xs text-red-600">{{ attempt.timestamp.strftime('%H:%M') }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right flex items-center gap-2">
+                                        <div class="text-right">
+                                            <span class="inline-block px-2 md:px-3 py-1 bg-red-500 text-white text-xs font-bold rounded-full">
+                                                {{ attempt.effectiveness_percentage|round(1) }}%
+                                            </span>
+                                            {% if attempt.time_taken %}
+                                                <p class="text-xs text-red-600 mt-1">⏱️ {{ attempt.time_taken|round(1) }}s</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 gap-2 text-xs">
+                                    <div class="bg-white bg-opacity-70 p-2 rounded-lg">
+                                        <span class="font-medium text-red-800">Action:</span> <span class="font-bold text-gray-800">{{ attempt.player_action }}</span>
+                                    </div>
+                                    <div class="bg-white bg-opacity-50 p-2 rounded-lg">
+                                        <span class="font-medium text-red-800">IA:</span> {{ attempt.ai_feedback }}
+                                        {% if attempt.hand_strength %}
+                                            <span class="text-red-600 italic ml-2">(Hand strength: {{ attempt.hand_strength|round(1) }}%)</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        {% else %}
+                            <!-- No evaluation -->
+                            <div class="bg-gradient-to-r from-gray-50 to-gray-100 p-2 md:p-3 rounded-xl border-l-4 border-gray-400 hover:shadow-lg transition-all duration-200 hover:scale-[1.01]">
+                                <div class="flex justify-between items-center mb-2">
+                                    <div class="flex items-center gap-2 md:gap-3">
+                                        <div class="flex-shrink-0 w-8 h-8 md:w-10 md:h-10 bg-gray-400 rounded-full flex items-center justify-center">
+                                            <span class="text-white text-sm md:text-lg font-bold">📊</span>
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-gray-700 text-xs md:text-sm">Drill #{{ attempt.drill.step_number }}</p>
+                                            <p class="text-xs text-gray-600">{{ attempt.timestamp.strftime('%H:%M') }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right flex items-center gap-2">
+                                        <div class="text-right">
+                                            <span class="inline-block px-2 md:px-3 py-1 bg-gray-400 text-white text-xs font-bold rounded-full">
+                                                Sin evaluar
+                                            </span>
+                                            {% if attempt.time_taken %}
+                                                <p class="text-xs text-gray-600 mt-1">⏱️ {{ attempt.time_taken|round(1) }}s</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 gap-2 text-xs">
+                                    <div class="bg-white bg-opacity-70 p-2 rounded-lg">
+                                        <span class="font-medium text-gray-800">Action:</span> <span class="font-bold text-gray-800">{{ attempt.player_action }}</span>
+                                    </div>
+                                    <div class="bg-white bg-opacity-50 p-2 rounded-lg">
+                                        <span class="font-medium text-gray-800">IA:</span> {{ attempt.ai_feedback }}
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                </div>
+                
+                <!-- Pagination Controls -->
+                {% if attempts_pagination.pages > 1 %}
+                <div class="mt-4 md:mt-6 flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t bg-white bg-opacity-50 rounded-lg p-3 md:p-4">
+                    <div class="text-xs md:text-sm font-medium text-gray-700 bg-blue-50 px-2 md:px-3 py-1 rounded-full">
+                        Page {{ attempts_pagination.page }} of {{ attempts_pagination.pages }}
+                    </div>
+                    
+                    <div class="flex gap-1 md:gap-2 flex-wrap justify-center">
+                        {% if attempts_pagination.has_prev %}
+                            <a href="{{ url_for('main.index', page=attempts_pagination.prev_num, effectiveness=filter_effectiveness) }}" 
+                               class="px-2 md:px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all duration-200 shadow-md hover:shadow-lg transform hover:scale-105 text-xs md:text-sm">
+                                ← Previous
+                            </a>
+                        {% endif %}
+                        
+                        <!-- Page numbers -->
+                        {% set start_page = [1, attempts_pagination.page - 2]|max %}
+                        {% set end_page = [attempts_pagination.pages, attempts_pagination.page + 2]|min %}
+                        
+                        {% if start_page > 1 %}
+                            <a href="{{ url_for('main.index', page=1, effectiveness=filter_effectiveness) }}" 
+                               class="px-2 md:px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors shadow-sm text-xs md:text-sm">1</a>
+                            {% if start_page > 2 %}
+                                <span class="px-2 md:px-3 py-2 text-gray-400 text-xs md:text-sm">…</span>
+                            {% endif %}
+                        {% endif %}
+                        
+                        {% for page_num in range(start_page, end_page + 1) %}
+                            {% if page_num == attempts_pagination.page %}
+                                <span class="px-2 md:px-3 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg font-bold shadow-md text-xs md:text-sm">{{ page_num }}</span>
+                            {% else %}
+                                <a href="{{ url_for('main.index', page=page_num, effectiveness=filter_effectiveness) }}" 
+                                   class="px-2 md:px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors shadow-sm hover:shadow-md text-xs md:text-sm">{{ page_num }}</a>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if end_page < attempts_pagination.pages %}
+                            {% if end_page < attempts_pagination.pages - 1 %}
+                                <span class="px-2 md:px-3 py-2 text-gray-400 text-xs md:text-sm">…</span>
+                            {% endif %}
+                            <a href="{{ url_for('main.index', page=attempts_pagination.pages, effectiveness=filter_effectiveness) }}" 
+                               class="px-2 md:px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors shadow-sm text-xs md:text-sm">{{ attempts_pagination.pages }}</a>
+                        {% endif %}
+                        
+                        {% if attempts_pagination.has_next %}
+                            <a href="{{ url_for('main.index', page=attempts_pagination.next_num, effectiveness=filter_effectiveness) }}" 
+                               class="px-2 md:px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:from-blue-600 hover:to-blue-700 transition-all duration-200 shadow-md hover:shadow-lg transform hover:scale-105 text-xs md:text-sm">
+                                Next →
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+                
+            {% else %}
+                <div class="text-center py-8 md:py-12">
+                    <div class="text-4xl md:text-6xl mb-4">🎯</div>
+                    <h4 class="text-lg md:text-xl font-bold text-gray-700 mb-2">
+                        {% if filter_effectiveness %}
+                            No drills with this filter
+                        {% else %}
+                            You haven't completed any drills yet!
+                        {% endif %}
+                    </h4>
+                    <p class="text-sm md:text-base text-gray-500 mb-4">
+                        {% if filter_effectiveness %}
+                            Try changing the filter or 
+                            <a href="{{ url_for('main.index') }}" class="text-blue-600 hover:underline">see all drills</a>
+                        {% else %}
+                            Let's start practicing!
+                        {% endif %}
+                    </p>
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- AI Coach Loader Overlay -->
+    <div id="ai-loader-overlay" class="ai-loader-overlay">
+        <div class="ai-loader-container">
+            <div class="ai-coach-avatar">
+                🤖
+            </div>
+            <div class="loader-title" id="loader-title">Coach AI Analyzing...</div>
+            <div class="coach-message" id="coach-message">
+                Analyzing your play from all angles...
+            </div>
+            <div class="loading-dots">
+                <div class="loading-dot"></div>
+                <div class="loading-dot"></div>
+                <div class="loading-dot"></div>
+            </div>
+            <div class="ai-progress-bar">
+                <div class="ai-progress-fill"></div>
+            </div>
+            <div class="poker-cards-animation">
+                <div class="animated-card">A♠</div>
+                <div class="animated-card">K♥</div>
+                <div class="animated-card">Q♦</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript to handle poker button interactivity
+        let currentRaiseAmount = 0;
+        let drillStartTime = Date.now() / 1000;
+        let messageInterval;
+
+        // Array of motivational coaching messages
+        const coachMessages = [
+            "🎯 Analyzing mathematical probabilities...",
+            "🧠 Evaluating your position at the table...",
+            "💰 Calculating the expected value of your play...", 
+            "🔍 Reviewing possible hand ranges...",
+            "⚡ Considering the betting dynamics...",
+            "🎲 Examining available pot odds...",
+            "🏆 A good player always thinks long term...",
+            "💡 Patience is the most important virtue in poker...",
+            "🎯 Position is power - use it wisely...",
+            "⭐ Each hand is a new opportunity to learn...",
+            "🔥 Discipline separates winners from losers...",
+            "💎 The best decisions are based on mathematics...",
+            "🚀 Stay calm, variance is temporary...",
+            "🎯 Your stack is your weapon, handle it carefully...",
+            "🧠 Reading opponents is as important as your cards...",
+            "💪 Every mistake is a lesson that makes you stronger...",
+            "⚖️ Balance your range to be unpredictable...",
+            "🎰 Bankroll management is key to success...",
+            "🏅 Professionals never stop studying...",
+            "🔮 Anticipate your opponents' moves...",
+            "💯 Consistency beats luck in the long run...",
+            "🎪 Adapt your strategy according to the game type...",
+            "🗲 Perfect timing can change the entire hand...",
+            "🌟 Trust your calculations, not your emotions...",
+            "🎭 Sometimes the best play is not to play the hand..."
+        ];
+
+        const drillGenerationMessages = [
+            "🎰 Creating a new challenging scenario...",
+            "🎯 Designing a perfect situation for your level...",
+            "🧩 Building an interesting strategic puzzle...",
+            "🎲 Shuffling cards for your next challenge...",
+            "💎 Preparing a gem of a drill for you...",
+            "🏗️ Architecting your next poker lesson...",
+            "🎨 Painting the perfect practice scenario...",
+            "⚡ Generating electricity at the virtual table...",
+            "🎪 Setting up the poker circus for your learning...",
+            "🔬 Calibrating difficulty based on your progress..."
+        ];
+
+        // AI Loader Functions
+        function showAILoader(type = 'analysis') {
+            const overlay = document.getElementById('ai-loader-overlay');
+            const title = document.getElementById('loader-title');
+            const messageElement = document.getElementById('coach-message');
+            
+            // Set appropriate title and initial message based on type
+            if (type === 'drill') {
+                title.textContent = '🎯 Coach AI Creating Drill...';
+                showRandomMessage(messageElement, drillGenerationMessages);
+            } else {
+                title.textContent = '🤖 Coach AI Analyzing...';
+                showRandomMessage(messageElement, coachMessages);
+            }
+            
+            // Show overlay with smooth transition
+            overlay.style.display = 'flex';
+            overlay.style.opacity = '0';
+            
+            setTimeout(() => {
+                overlay.style.transition = 'opacity 0.5s ease-in-out';
+                overlay.style.opacity = '1';
+            }, 10);
+            
+            // Start cycling through messages
+            const messages = type === 'drill' ? drillGenerationMessages : coachMessages;
+            messageInterval = setInterval(() => {
+                showRandomMessage(messageElement, messages);
+            }, 3000);
+        }
+        
+        function hideAILoader() {
+            const overlay = document.getElementById('ai-loader-overlay');
+            
+            // Clear message interval
+            if (messageInterval) {
+                clearInterval(messageInterval);
+                messageInterval = null;
+            }
+            
+            // Hide overlay with smooth transition
+            overlay.style.transition = 'opacity 0.5s ease-in-out';
+            overlay.style.opacity = '0';
+            
+            setTimeout(() => {
+                overlay.style.display = 'none';
+            }, 500);
+        }
+        
+        function showRandomMessage(element, messagesArray) {
+            const randomMessage = messagesArray[Math.floor(Math.random() * messagesArray.length)];
+            
+            // Fade out current message
+            element.style.opacity = '0';
+            
+            setTimeout(() => {
+                element.textContent = randomMessage;
+                element.style.transition = 'opacity 0.5s ease-in-out';
+                element.style.opacity = '1';
+            }, 250);
+        }
+
+        function submitAction(action, amount = null) {
+            let actionText = action;
+            if (amount) {
+                actionText += ` $${amount}`;
+            }
+            
+            // Show AI loader before submitting
+            showAILoader('analysis');
+            
+            // Mark form as submitted for loader detection
+            sessionStorage.setItem('poker-action-form-submitted', 'true');
+            
+            document.getElementById('selected_action').value = actionText;
+            document.getElementById('start_time').value = drillStartTime;
+            document.getElementById('poker-action-form').submit();
+        }
+
+        function showRaiseOptions() {
+            const raiseControls = document.getElementById('raise-controls');
+            const raiseSlider = document.getElementById('raise-amount');
+            
+            raiseControls.style.display = 'block';
+            currentRaiseAmount = parseInt(raiseSlider.value);
+            
+            // Animate appearance
+            raiseControls.style.opacity = '0';
+            raiseControls.style.transform = 'translateY(-10px)';
+            
+            setTimeout(() => {
+                raiseControls.style.transition = 'all 0.3s ease';
+                raiseControls.style.opacity = '1';
+                raiseControls.style.transform = 'translateY(0)';
+            }, 10);
+        }
+
+        function hideRaiseOptions() {
+            const raiseControls = document.getElementById('raise-controls');
+            raiseControls.style.transition = 'all 0.3s ease';
+            raiseControls.style.opacity = '0';
+            raiseControls.style.transform = 'translateY(-10px)';
+            
+            setTimeout(() => {
+                raiseControls.style.display = 'none';
+            }, 300);
+        }
+
+        function updateRaiseAmount(value) {
+            currentRaiseAmount = parseInt(value);
+            document.getElementById('raise-display').textContent = `$${currentRaiseAmount}`;
+        }
+
+        function submitRaise() {
+            const action = `RAISE $${currentRaiseAmount}`;
+            
+            // Show AI loader before submitting
+            showAILoader('analysis');
+            
+            // Mark form as submitted for loader detection
+            sessionStorage.setItem('poker-action-form-submitted', 'true');
+            
+            document.getElementById('selected_action').value = action;
+            document.getElementById('poker-action-form').submit();
+        }
+
+        // Run animations when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            // Reset drill start time
+            drillStartTime = Date.now() / 1000;
+            
+            // Add event listener for next drill form
+            const nextDrillForm = document.getElementById('next-drill-form');
+            if (nextDrillForm) {
+                nextDrillForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    showAILoader('drill');
+                    
+                    // Mark form as submitted for loader detection
+                    sessionStorage.setItem('next-drill-form-submitted', 'true');
+                    
+                    // Submit the form after a small delay to show the loader
+                    setTimeout(() => {
+                        e.target.submit();
+                    }, 100);
+                });
+            }
+            
+            // Auto-hide loader when page is fully loaded (with delay for user experience)
+            window.addEventListener('load', function() {
+                setTimeout(hideAILoader, 1000);
+            });
+            
+            // Enhanced hover effects for buttons
+            const actionButtons = document.querySelectorAll('.action-btn');
+            actionButtons.forEach(button => {
+                button.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-2px) scale(1.05)';
+                });
+                
+                button.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0) scale(1)';
+                });
+            });
+        });
+
+        // Keyboard shortcuts for quick actions
+        document.addEventListener('keydown', function(event) {
+            // Only works if there's a visible poker table (not on welcome screen)
+            const pokerTable = document.querySelector('.poker-table');
+            if (!pokerTable) return;
+            
+            // Only works if no feedback is visible (player can act)
+            if (document.querySelector('.border-l-4.border-green-500')) return;
+            
+            // Don't interfere if user is typing in an input
+            if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return;
+            
+            switch(event.key.toLowerCase()) {
+                case 'f':
+                    event.preventDefault();
+                    submitAction('FOLD');
+                    break;
+                case 'c':
+                    event.preventDefault();
+                    // Check si es posible, sino Call
+                    const checkBtn = document.querySelector('.btn-check');
+                    const callBtn = document.querySelector('.btn-call');
+                    if (checkBtn && checkBtn.style.display !== 'none') {
+                        submitAction('CHECK');
+                    } else if (callBtn) {
+                        const callAmount = callBtn.textContent.match(/\$(\d+)/);
+                        submitAction('CALL', callAmount ? callAmount[1] : null);
+                    }
+                    break;
+                case 'r':
+                    event.preventDefault();
+                    showRaiseOptions();
+                    break;
+                case 'enter':
+                    event.preventDefault();
+                    if (document.getElementById('raise-controls').style.display === 'block') {
+                        submitRaise();
+                    }
+                    break;
+                case 'escape':
+                    event.preventDefault();
+                    hideRaiseOptions();
+                    break;
+            }
+        });
+    </script>
+</body>
+</html>

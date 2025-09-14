@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administración de Caché - PokerPath</title>
+    <style>
+        :root {
+            --primary-blue: #2563eb;
+            --light-blue: #dbeafe;
+            --accent-green: #16a34a;
+            --danger-red: #dc3545;
+            --dark-bg: #1a1a1a;
+            --card-bg: #2d2d2d;
+            --text-light: #f8f9fa;
+            --border: #495057;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--dark-bg) 0%, #2c3e50 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: var(--card-bg);
+            border-radius: 15px;
+            border: 2px solid var(--primary-blue);
+        }
+
+        .header h1 {
+            color: var(--primary-blue);
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .nav-btn {
+            background: var(--accent-green);
+            color: white;
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 8px;
+            margin: 0 10px;
+            display: inline-block;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+            font-size: 1em;
+        }
+
+        .nav-btn:hover {
+            background: #15803d;
+            transform: translateY(-2px);
+        }
+
+        .nav-btn.danger {
+            background: var(--danger-red);
+        }
+
+        .nav-btn.danger:hover {
+            background: #b91c1c;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 25px;
+            border: 2px solid var(--border);
+            text-align: center;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary-blue);
+        }
+
+        .stat-card h3 {
+            color: var(--primary-blue);
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .big-number {
+            font-size: 3em;
+            font-weight: bold;
+            color: var(--accent-green);
+            margin: 10px 0;
+        }
+
+        .efficiency {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .efficiency.good { color: var(--accent-green); }
+        .efficiency.medium { color: #f59e0b; }
+        .efficiency.poor { color: var(--danger-red); }
+
+        .section {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+            border: 2px solid var(--border);
+        }
+
+        .section h3 {
+            color: var(--primary-blue);
+            margin-bottom: 20px;
+            font-size: 1.4em;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 10px;
+        }
+
+        .response-item {
+            background: #333;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid var(--primary-blue);
+        }
+
+        .response-meta {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .usage-badge {
+            background: var(--accent-green);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .response-content {
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .cleanup-form {
+            background: rgba(220, 53, 69, 0.1);
+            border: 2px solid var(--danger-red);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .cleanup-form h4 {
+            color: var(--danger-red);
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            margin: 15px 0;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input {
+            width: 100px;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: var(--dark-bg);
+            color: var(--text-light);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .response-meta {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🗄️ Administración de Caché</h1>
+            <p>Sistema de caché de respuestas IA - PokerPath</p>
+            <div style="margin-top: 15px;">
+                <a href="{{ url_for('main.index') }}" class="nav-btn">🏠 Inicio</a>
+                <button onclick="location.reload()" class="nav-btn">🔄 Actualizar</button>
+            </div>
+        </div>
+
+        <!-- Estadísticas del Caché -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>📦 Respuestas Cacheadas</h3>
+                <div class="big-number">{{ cache_stats.total_cached }}</div>
+                <p>Respuestas únicas guardadas</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>♻️ Total Reutilizaciones</h3>
+                <div class="big-number">{{ cache_stats.total_reuses }}</div>
+                <p>Veces que se evitó llamar a la IA</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>📊 Promedio de Reutilización</h3>
+                <div class="big-number">{{ cache_stats.avg_reuses }}</div>
+                <p>Veces promedio que se reutiliza cada respuesta</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>⚡ Eficiencia del Caché</h3>
+                <div class="efficiency {% if cache_stats.cache_efficiency >= 50 %}good{% elif cache_stats.cache_efficiency >= 25 %}medium{% else %}poor{% endif %}">
+                    {{ cache_stats.cache_efficiency }}%
+                </div>
+                <p>Porcentaje de llamadas evitadas</p>
+            </div>
+        </div>
+
+        <!-- Respuestas Más Utilizadas -->
+        {% if top_responses %}
+        <div class="section">
+            <h3>🏆 Respuestas Más Reutilizadas</h3>
+            {% for response in top_responses %}
+            <div class="response-item">
+                <div class="response-meta">
+                    <span>{{ response.created_at.strftime('%d/%m/%Y') }} | Última vez: {{ response.last_used.strftime('%d/%m/%Y %H:%M') }}</span>
+                    <span class="usage-badge">{{ response.usage_count }} usos</span>
+                </div>
+                <div class="response-content">
+                    <strong>Escenario:</strong> {{ response.scenario_text[:100] }}{% if response.scenario_text|length > 100 %}...{% endif %}
+                </div>
+                <div class="response-content">
+                    <strong>Acción:</strong> {{ response.player_action }}
+                </div>
+                <div class="response-content">
+                    <strong>Respuesta IA:</strong> {{ response.ai_feedback[:150] }}{% if response.ai_feedback|length > 150 %}...{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Respuestas Recientes -->
+        {% if recent_responses %}
+        <div class="section">
+            <h3>🕒 Respuestas Recientes</h3>
+            {% for response in recent_responses %}
+            <div class="response-item">
+                <div class="response-meta">
+                    <span>{{ response.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
+                    <span class="usage-badge">{{ response.usage_count }} usos</span>
+                </div>
+                <div class="response-content">
+                    <strong>Acción:</strong> {{ response.player_action }}
+                </div>
+                <div class="response-content">
+                    <strong>Respuesta:</strong> {{ response.ai_feedback[:200] }}{% if response.ai_feedback|length > 200 %}...{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Limpieza de Caché -->
+        <div class="section">
+            <div class="cleanup-form">
+                <h4>🧹 Limpieza de Caché</h4>
+                <p style="margin-bottom: 15px;">Eliminar respuestas que no se han usado en X días y solo han sido utilizadas una vez.</p>
+                
+                <form method="POST" action="{{ url_for('main.admin_cache_cleanup') }}" onsubmit="return confirm('¿Estás seguro de que quieres limpiar el caché antiguo?')">
+                    <div class="form-group">
+                        <label for="days">Días sin usar:</label>
+                        <input type="number" id="days" name="days" value="30" min="1" max="365">
+                    </div>
+                    <button type="submit" class="nav-btn danger">🗑️ Limpiar Caché Antiguo</button>
+                </form>
+            </div>
+        </div>
+
+        {% if request.args.get('message') %}
+        <div class="section" style="border-color: var(--accent-green);">
+            <div style="color: var(--accent-green); text-align: center; font-weight: bold;">
+                ✅ {{ request.args.get('message') }}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // Update cache statistics only when page is visible
+        let cacheUpdateInterval = null;
+        
+        function updateCacheStats() {
+            // Only update if page is visible
+            if (document.hidden) return;
+            
+            fetch('/api/cache/stats')
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Cache stats updated:', data);
+                    // Could update specific elements here without page reload
+                })
+                .catch(error => console.log('Error updating cache stats:', error));
+        }
+        
+        function startCacheUpdates() {
+            if (cacheUpdateInterval) clearInterval(cacheUpdateInterval);
+            cacheUpdateInterval = setInterval(updateCacheStats, 60000); // Every 60 seconds
+        }
+        
+        function stopCacheUpdates() {
+            if (cacheUpdateInterval) {
+                clearInterval(cacheUpdateInterval);
+                cacheUpdateInterval = null;
+            }
+        }
+        
+        // Page visibility handling
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                stopCacheUpdates();
+            } else {
+                startCacheUpdates();
+            }
+        });
+        
+        // Start updates when page loads
+        window.addEventListener('load', startCacheUpdates);
+        
+        // Stop updates when leaving page
+        window.addEventListener('beforeunload', stopCacheUpdates);
+
+        // Show additional information on hover
+        document.querySelectorAll('.stat-card').forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.boxShadow = '0 10px 30px rgba(37, 99, 235, 0.3)';
+            });
+            
+            card.addEventListener('mouseleave', function() {
+                this.style.boxShadow = 'none';
+            });
+        });
+    </script>
+</body>
+</html>
