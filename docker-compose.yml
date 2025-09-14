@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  pokerpath:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - FLASK_ENV=development
+      - SECRET_KEY=poker-path-development-secret-key-2025-docker
+      - DATABASE_URL=sqlite:///poker_path.db
+      - GEMINI_API_KEY=AIzaSyC14VOH4g_b2F1ykUCl8k93ovb0FWgV1OA
+    volumes:
+      - ./poker_path.db:/app/poker_path.db
+    command: gunicorn --bind 0.0.0.0:8080 --reload run:app
