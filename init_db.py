@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-""
-Database initialization script for Tellos application.
+"""
+Database initialization script for waise application.
 """
 from pokerpath import create_app
 from pokerpath.models import db
